@@ -4,147 +4,182 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ff7a1a">
 <title>Vinted checker</title>
 <style>
-  :root { --bg:#0f1115; --card:#1a1d24; --line:#2a2f3a; --txt:#eef0f4; --dim:#9aa3b2; --ok:#2ecc71; --mid:#f5b83d; --bad:#ff5a5f; --acc:#09b1ba; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.4 -apple-system, system-ui, sans-serif; padding:max(16px, env(safe-area-inset-top)) 16px 40px; max-width:560px; margin:auto; }
-  h1 { font-size:22px; margin:8px 0 2px; }
-  p.sub { color:var(--dim); margin:0 0 16px; font-size:14px; }
-  label { display:block; font-size:13px; color:var(--dim); margin:12px 0 4px; }
-  input, select, textarea { width:100%; background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:12px; padding:12px; font-size:16px; }
-  textarea { min-height:96px; resize:vertical; }
-  .row { display:flex; gap:10px; } .row > div { flex:1; }
-  button { width:100%; margin-top:16px; padding:14px; border:0; border-radius:12px; background:var(--acc); color:#04181a; font-size:17px; font-weight:700; }
-  button.ghost { background:var(--card); color:var(--txt); border:1px solid var(--line); font-weight:500; margin-top:8px; }
-  #vysledek { margin-top:20px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; display:none; }
-  .verdikt { font-size:26px; font-weight:800; margin:0 0 4px; }
-  .ok { color:var(--ok); } .mid { color:var(--mid); } .bad { color:var(--bad); }
-  table { width:100%; border-collapse:collapse; margin-top:8px; font-size:15px; }
-  td { padding:6px 0; border-bottom:1px solid var(--line); } td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
-  .note { color:var(--dim); font-size:13px; margin-top:10px; }
-  h2 { font-size:16px; margin:28px 0 8px; }
-  label.foto { display:block; margin-top:8px; padding:14px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--txt); font-size:16px; font-weight:600; text-align:center; }
-  label.foto.hlavni { background:var(--acc); color:#04181a; border:0; font-size:17px; font-weight:700; }
-  label.foto input { position:absolute; opacity:0; width:1px; height:1px; }
-  a { color:var(--acc); }
-  #odkazy a { display:block; padding:10px 0; }
-  .item { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px; display:flex; justify-content:space-between; gap:8px; font-size:14px; }
+  :root { --or:#ff7a1a; --or-d:#e25f00; --ye:#ffd23f; --cr:#fff7ec; --tx:#1f1b16; --dim:#7d7165; --ln:#f2e2cc; --ok:#15803d; --mid:#b45309; --bad:#b91c1c; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0 auto; max-width:560px; background:var(--cr); color:var(--tx); font:16px/1.4 -apple-system, system-ui, sans-serif; padding:max(18px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom)); }
+  .kicker { margin:0; font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--or-d); }
+  h1 { font-size:40px; line-height:1; margin:4px 0 6px; font-weight:900; letter-spacing:-.02em; }
+  .hl { background:var(--ye); padding:0 6px; border-radius:10px; box-decoration-break:clone; }
+  .sub { margin:0 0 18px; color:var(--dim); font-size:15px; }
+  h2 { font-size:17px; margin:0 0 10px; font-weight:800; display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  label { display:block; font-size:13px; color:var(--dim); margin:12px 0 4px; font-weight:600; }
+  input, select, textarea { width:100%; background:#fff; color:var(--tx); border:1.5px solid var(--ln); border-radius:14px; padding:12px; font:inherit; font-size:16px; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--or); }
+  textarea { min-height:84px; resize:vertical; }
+  .rada { display:flex; gap:10px; } .rada > div { flex:1; min-width:0; }
+  .karta { background:#fff; border-radius:22px; padding:16px; margin-top:14px; box-shadow:0 2px 0 var(--ln), 0 10px 24px -14px rgba(255,122,26,.35); }
+  .hid { position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; }
+  .btn-velky { position:relative; display:flex; align-items:center; justify-content:center; gap:10px; background:var(--or); color:#fff; border-radius:24px; padding:22px; font-size:22px; font-weight:900; cursor:pointer; box-shadow:0 8px 0 var(--or-d); margin:0; text-align:center; }
+  .btn-velky:active { transform:translateY(4px); box-shadow:0 4px 0 var(--or-d); }
+  .btn-velky svg { width:34px; height:34px; }
+  .btn-velky.ye { background:var(--ye); color:var(--tx); box-shadow:0 8px 0 #e0b020; font-size:19px; padding:18px; }
+  .btn-velky.ye:active { box-shadow:0 4px 0 #e0b020; }
+  .btn-mal { position:relative; display:block; flex:1; background:#fff; border:1.5px solid var(--ln); border-radius:14px; padding:12px; text-align:center; font-weight:700; font-size:15px; color:var(--tx); cursor:pointer; margin:0; }
+  .btn-mal.ye { background:var(--ye); border-color:var(--ye); }
+  .rada-tl { display:flex; gap:10px; margin-top:10px; }
+  button { font:inherit; cursor:pointer; }
+  .btn-plny { width:100%; margin-top:14px; background:var(--tx); color:#fff; border:0; border-radius:16px; padding:16px; font-size:17px; font-weight:800; }
+  .btn-plny:disabled { opacity:.35; }
+  .smazat { width:100%; margin-top:12px; background:none; border:1.5px solid var(--ln); border-radius:14px; padding:12px; color:var(--dim); font-weight:600; }
+  .thumb { position:relative; overflow:hidden; border-radius:16px; background:var(--ln); aspect-ratio:4/3; margin-bottom:12px; }
+  .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .thumb.skenuje::before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(0deg, transparent 0 14px, rgba(255,122,26,.14) 14px 15px); }
+  .thumb.skenuje::after { content:""; position:absolute; left:0; right:0; top:0; height:4px; background:var(--ye); box-shadow:0 0 16px 4px rgba(255,210,63,.7); animation:sken 1.3s ease-in-out infinite; }
+  @keyframes sken { 0% { top:0; } 50% { top:calc(100% - 4px); } 100% { top:0; } }
+  .chipy { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .chip { background:var(--ye); color:var(--tx); border-radius:999px; padding:5px 11px; font-size:13px; font-weight:600; }
+  .cena-velka { font-size:34px; font-weight:900; }
+  .odkazy { display:flex; flex-direction:column; }
+  .btn-ghost { display:block; padding:10px 14px; background:#fff; border:1.5px solid var(--ln); border-radius:14px; color:var(--tx); text-decoration:none; font-weight:700; font-size:14px; margin-top:8px; }
+  .btn-ghost.hlavni { background:var(--or); color:#fff; border-color:var(--or); text-align:center; font-size:17px; padding:15px; }
+  .krok { display:inline-block; background:var(--or); color:#fff; border-radius:999px; font-size:12px; padding:2px 9px; margin-right:6px; vertical-align:middle; }
+  .kus { display:flex; gap:12px; padding:10px; border:1.5px solid var(--ln); border-radius:16px; margin-top:8px; cursor:pointer; opacity:.5; background:#fff; }
+  .kus.on { opacity:1; border-color:var(--or); background:#fff7ec; }
+  .kus img, .kus-foto-prazdne { width:64px; height:64px; border-radius:12px; object-fit:cover; flex:none; background:var(--ln); }
+  .kus-foto-prazdne { display:flex; align-items:center; justify-content:center; color:var(--dim); font-size:11px; }
+  .kus-info { flex:1; min-width:0; }
+  .kus-n { margin:0; font-weight:700; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .kus-m { margin:2px 0 0; color:var(--dim); font-size:13px; }
+  .kus-radek { display:flex; align-items:center; gap:8px; margin-top:4px; }
+  .kus-c { font-size:16px; }
+  .badge { font-size:12px; font-weight:700; border-radius:999px; padding:2px 9px; }
+  .badge.stejny { background:var(--ok); color:#fff; }
+  .badge.podobny { background:var(--ye); color:var(--tx); }
+  .kus-link { font-size:13px; color:var(--or-d); font-weight:700; }
+  .t-ok { color:var(--ok); } .t-mid { color:var(--mid); } .t-bad { color:var(--bad); }
+  .verdikt-karta { text-align:center; }
+  .razitko { display:inline-block; font-size:46px; font-weight:900; text-transform:uppercase; letter-spacing:.02em; border:6px solid currentColor; border-radius:16px; padding:8px 18px; transform:rotate(-6deg); animation:stamp .5s cubic-bezier(.2,1.5,.4,1) both; margin:6px 0 10px; }
+  .razitko.ok { color:var(--ok); background:#e9f8ee; }
+  .razitko.mid { color:var(--mid); background:#fff4d6; }
+  .razitko.bad { color:var(--bad); background:#fdeaea; }
+  .razitko.neutral { color:var(--dim); background:var(--cr); font-size:24px; animation:none; transform:none; }
+  @keyframes stamp { from { transform:rotate(-6deg) scale(2.2); opacity:0; } to { transform:rotate(-6deg) scale(1); opacity:1; } }
+  #vypocet { text-align:left; }
+  .radek { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px solid var(--ln); font-size:15px; }
+  .radek b { text-align:right; font-variant-numeric:tabular-nums; }
+  .note { color:var(--dim); font-size:13px; margin:8px 0; }
+  .status { min-height:20px; font-weight:600; font-size:14px; color:var(--or-d); margin:10px 0 0; }
+  .item { background:#fff; border-radius:16px; padding:12px; margin-bottom:8px; display:flex; justify-content:space-between; gap:8px; font-size:14px; }
   .item b { display:block; font-size:15px; }
+  .item > span:last-child { text-align:right; font-weight:700; }
+  details { margin-top:12px; }
+  summary { color:var(--or-d); font-weight:700; cursor:pointer; padding:8px 0; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; }
+    .razitko { transform:rotate(-6deg); }
+  }
 </style>
 </head>
 <body>
-<h1>Vinted checker</h1>
-<p class="sub">Vyfoť kousek, otevři hledání na Vintedu, udělej screenshot a nahraj ho. Foť jen oblečení, ne lidi.</p>
+<header>
+  <p class="kicker">sekáč → Vinted</p>
+  <h1>Vinted <span class="hl">checker</span></h1>
+  <p class="sub">Vyfoť kousek. Appka pozná, co to je, a z Vinted screenshotu přečte ceny. Foť jen oblečení, ne lidi.</p>
+</header>
 
-<label class="foto hlavni">Vyfotit kousek<input id="fotka" type="file" accept="image/*" capture="environment"></label>
-<p class="note" id="stavAI" role="status"></p>
-
-<label for="nazev">Název (značka, kousek)</label>
-<input id="nazev" placeholder="např. Carhartt bunda Detroit M">
-<div id="odkazy"></div>
-
-<div class="row">
-  <div><label for="nakup">Nákup v sekáči (Kč)</label><input id="nakup" inputmode="decimal" placeholder="150"></div>
-  <div><label for="postovne">Poštovné (Kč)</label><input id="postovne" inputmode="decimal" value="69"></div>
+<label class="btn-velky">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+  Vyfotit kousek
+  <input id="fotka" class="hid" type="file" accept="image/*" capture="environment">
+</label>
+<div class="rada-tl">
+  <label class="btn-mal">Z galerie<input id="galerie" class="hid" type="file" accept="image/*"></label>
+  <label class="btn-mal ye">+ Cedulka<input id="cedulka" class="hid" type="file" accept="image/*" capture="environment"></label>
 </div>
+<p class="note">Cedulka se značkou nebo velikostí upřesní výsledek. Vyber ji až po fotce kousku.</p>
+<p class="status" id="stavAI" role="status" aria-live="polite"></p>
 
-<div class="row">
-  <div><label for="stav">Stav kousku</label>
-    <select id="stav"><option value="1.05">Nové s visačkou</option><option value="1" selected>Velmi dobrý</option><option value="0.88">Dobrý</option><option value="0.7">Se známkami nošení</option></select></div>
-  <div><label for="poplatek">Poplatek prodejce (%)</label><input id="poplatek" inputmode="decimal" value="0"></div>
-</div>
+<section class="karta">
+  <span class="krok">1</span><b>Kousek</b>
+  <div class="thumb" id="thumb" hidden><img id="nahled" alt=""></div>
+  <label for="nazev">Název (odhad AI, uprav)</label>
+  <input id="nazev" placeholder="např. Carhartt bunda Detroit M">
+  <div class="chipy" id="chipy"></div>
+  <div class="odkazy" id="odkazy"></div>
+</section>
 
-<label class="foto">Nahrát screenshot z Vintedu<input id="shotVinted" type="file" accept="image/*" multiple></label>
-<div id="nalezene"></div>
+<section class="karta">
+  <h2><span><span class="krok">2</span>Ceny z Vintedu</span><span id="pocet" class="note"></span></h2>
+  <div id="krok2Nic">
+    <p class="note">Automatické hledání nemusí nic najít. Otevři Vinted, vyhledej kousek, udělej screenshot výsledků a nahraj ho níže.</p>
+    <div id="hledejVinted"></div>
+  </div>
+  <label class="btn-velky ye" style="margin-top:12px">Nahrát screenshot z Vintedu<input id="shotVinted" class="hid" type="file" accept="image/*" multiple></label>
+  <div id="prodej"></div>
+</section>
 
-<label for="ceny">Srovnatelné prodané/nabízené ceny (Kč, oddělené čárkou, mezerou nebo řádkem)</label>
-<textarea id="ceny" placeholder="450, 520, 480&#10;610&#10;390"></textarea>
+<section class="karta">
+  <h2><span><span class="krok">3</span>Cena nového</span></h2>
+  <div id="novaKarta"></div>
+</section>
 
-<label for="nova">Cena nového (Kč)</label>
-<input id="nova" inputmode="decimal" placeholder="nenalezeno">
-<p class="note" id="novaZdroj"></p>
-<label class="foto">Nahrát screenshot ceny nového<input id="shotNova" type="file" accept="image/*" multiple></label>
+<section class="karta">
+  <h2><span><span class="krok">4</span>Nákup</span></h2>
+  <div class="rada">
+    <div><label for="nakup">Cena v sekáči (Kč)</label><input id="nakup" inputmode="decimal" placeholder="150"></div>
+    <div><label for="postovne">Poštovné (Kč)</label><input id="postovne" inputmode="decimal" value="69"></div>
+  </div>
+  <div class="rada">
+    <div><label for="stav">Stav kousku</label>
+      <select id="stav"><option value="1.05">Nové s visačkou</option><option value="1" selected>Velmi dobrý</option><option value="0.88">Dobrý</option><option value="0.7">Se známkami nošení</option></select></div>
+    <div><label for="poplatek">Poplatek prodejce (%)</label><input id="poplatek" inputmode="decimal" value="0"></div>
+  </div>
+  <details>
+    <summary>Ručně a další screenshoty</summary>
+    <label for="nova">Cena nového (Kč)</label>
+    <input id="nova" inputmode="decimal" placeholder="nenalezeno">
+    <label class="btn-mal" style="margin-top:8px">Screenshot ceny nového<input id="shotNova" class="hid" type="file" accept="image/*" multiple></label>
+    <label for="ceny">Srovnatelné ceny (Kč, oddělené čárkou nebo řádkem)</label>
+    <textarea id="ceny" placeholder="450, 520, 480&#10;610&#10;390"></textarea>
+  </details>
+</section>
 
-<button id="spocitat">Vyhodnotit</button>
+<section class="karta verdikt-karta">
+  <div id="razitko" class="razitko neutral">Doplň údaje</div>
+  <div id="vypocet"></div>
+  <button id="ulozit" class="btn-plny" disabled>Uložit do historie</button>
+</section>
 
-<div id="vysledek"></div>
-
-<h2>Uložené</h2>
+<h2 style="margin-top:28px">Uložené</h2>
 <div id="seznam"></div>
-<button class="ghost" id="smazat">Smazat uložené</button>
+<button class="smazat" id="smazat">Smazat uložené</button>
 
 <script>
 const $ = id => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const kc = n => Math.round(n).toLocaleString("cs-CZ") + " Kč";
-const KLIC = "vinted-checker-v1";
-const nacti = () => JSON.parse(localStorage.getItem(KLIC) || "[]");
 const cis = s => parseFloat(String(s).replace(",", "."));
-
+const cenaOk = x => typeof x === "number" && isFinite(x) && x > 0;
+const bezpecnaUrl = u => typeof u === "string" && u.startsWith("https://") ? u : "";
+const KLIC = "vinted-checker-v1", KOD = "vinted-checker-kod", ROZDELANE = "vinted-checker-rozdelane";
+const API = "https://jjlqudkxwqvuhitiqicr.supabase.co/functions/v1/vinted";
+const POLE = ["nazev", "nakup", "postovne", "stav", "poplatek", "ceny", "nova"];
+const STAV_KOEF = { nove: "1.05", velmi_dobry: "1", dobry: "0.88", nosene: "0.7" };
+const STAV_NAZEV = { nove: "Nové", velmi_dobry: "Velmi dobrý", dobry: "Dobrý", nosene: "Nošené" };
+const nacti = () => JSON.parse(localStorage.getItem(KLIC) || "[]");
 function median(a) { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
 
-function vyhodnot() {
-  const nazev = $("nazev").value.trim() || "(bez názvu)";
-  const nakup = cis($("nakup").value);
-  const posta = cis($("postovne").value) || 0;
-  const popl = (cis($("poplatek").value) || 0) / 100;
-  const koef = parseFloat($("stav").value);
-  const ceny = ($("ceny").value.match(/\d+(?:[.,]\d+)?/g) || []).map(cis).filter(x => x > 0);
-  const nova = cis($("nova").value);
-  const box = $("vysledek"); box.style.display = "block";
-  if (!(nakup >= 0) || ceny.length < 3) {
-    box.innerHTML = '<p class="verdikt mid">Chybí údaje</p><p class="note">Zadej nákupní cenu a aspoň 3 srovnatelné ceny, jinak je odhad nespolehlivý.</p>';
-    return;
-  }
-  const med = median(ceny);
-  const platne = ceny.filter(c => c >= med * 0.4 && c <= med * 2.5);   // vyhodí extrémy (omyl, rozbité kusy, přemrštěné nabídky)
-  const prum = platne.reduce((s, x) => s + x, 0) / platne.length;
-  const odhad = med * koef * 0.92;                                       // 8 % dolů za rychlý prodej
-  const zisk = odhad * (1 - popl) - nakup - posta;
-  const marze = nakup + posta > 0 ? zisk / (nakup + posta) * 100 : 0;
-  let v, t;
-  if (zisk >= 100 && marze >= 40) { v = "ok"; t = "Koupit"; }
-  else if (zisk >= 30 && marze >= 15) { v = "mid"; t = "Hraniční"; }
-  else { v = "bad"; t = "Nekupovat"; }
-  const jistota = ceny.length >= 8 ? "dobrá" : ceny.length >= 5 ? "střední" : "nízká (málo cen)";
-  box.innerHTML = `<p class="verdikt ${v}">${t}</p>
-    <p class="note" style="margin-top:0">${nazev.replace(/</g, "&lt;")}</p>
-    <table>
-      <tr><td>Medián srovnatelných</td><td>${kc(med)}</td></tr>
-      <tr><td>Průměr bez extrémů</td><td>${kc(prum)}</td></tr>
-      <tr><td>Rozpětí</td><td>${kc(Math.min(...ceny))} až ${kc(Math.max(...ceny))}</td></tr>
-      <tr><td>Cena nového</td><td>${nova > 0 ? kc(nova) : "nenalezena"}</td></tr>
-      <tr><td>Odhad prodejní ceny</td><td>${kc(odhad)}</td></tr>
-      <tr><td>Náklady (nákup + poštovné)</td><td>${kc(nakup + posta)}</td></tr>
-      <tr><td><b>Zisk</b></td><td class="${v}"><b>${kc(zisk)} (${Math.round(marze)} %)</b></td></tr>
-      <tr><td>Jistota odhadu</td><td>${jistota}</td></tr>
-    </table>
-    <p class="note">Odhad = medián × stav × 0,92 (rychlý prodej). Poštovné a poplatek si uprav nahoře.</p>`;
-  const data = nacti(); data.unshift({ nazev, nakup, odhad: Math.round(odhad), zisk: Math.round(zisk), v, t, kdy: new Date().toLocaleDateString("cs-CZ") });
-  localStorage.setItem(KLIC, JSON.stringify(data.slice(0, 50))); vykresli();
-}
+const S = { kousek: null, cedulka: null, hledani: "", prodej: [], vyber: [] };
+let posledni = {};     // poslední odpověď AI (značka, chipy, nova)
+let nahledURL = null, posledniT = "";
 
-function vykresli() {
-  const d = nacti();
-  $("seznam").innerHTML = d.length ? d.map(x => `<div class="item"><span><b>${x.nazev.replace(/</g, "&lt;")}</b>${x.kdy}, nákup ${kc(x.nakup)}</span><span class="${x.v}">${x.t}<br>${kc(x.zisk)}</span></div>`).join("") : '<p class="note">Zatím nic.</p>';
-}
-
-const API = "https://jjlqudkxwqvuhitiqicr.supabase.co/functions/v1/vinted";
-const KOD = "vinted-checker-kod", ROZDELANE = "vinted-checker-rozdelane";
-const POLE = ["nazev", "nakup", "postovne", "stav", "poplatek", "ceny", "nova"];
-const cisty = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-let hledani = "";   // dotaz od AI, platí dokud Roman nepřepíše název
-
-// iPhone appku po odskoku na Vinted může načíst znovu, proto se rozdělaný kousek ukládá
-function uloz() {
-  localStorage.setItem(ROZDELANE, JSON.stringify({ hledani, ...Object.fromEntries(POLE.map(id => [id, $(id).value])) }));
-}
-function odkazy() {
-  const q = encodeURIComponent(hledani || $("nazev").value.trim());
-  $("odkazy").innerHTML = q ? `<a href="https://www.vinted.cz/catalog?search_text=${q}" target="_blank" rel="noopener">Hledat na Vintedu ↗</a>
-    <a href="https://www.google.com/search?udm=28&q=${q}" target="_blank" rel="noopener">Cena nového na Google ↗</a>` : "";
-}
+const stavText = t => { $("stavAI").textContent = t; };
+const odkaz = (u, t) => { const a = el("a", "btn-ghost", t + " ↗"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
 
 async function zmensi(soubor, max) {
   const img = new Image(); img.src = URL.createObjectURL(soubor); await img.decode();
@@ -167,45 +202,220 @@ async function ai(rezim, soubory, max) {
   return j;
 }
 
-function priVyberu(id, rezim, max, hotovo) {
+function naVyber(id, fn) {
   $(id).onchange = async e => {
-    const soubory = [...e.target.files]; e.target.value = "";
-    if (!soubory.length) return;
-    $("stavAI").textContent = "Čtu obrázek…";
-    try { $("stavAI").textContent = hotovo(await ai(rezim, soubory, max)); uloz(); }
-    catch (err) { $("stavAI").textContent = err.message; }
-    $("stavAI").scrollIntoView({ block: "nearest" });
+    const f = [...e.target.files]; e.target.value = "";
+    if (!f.length) return;
+    try { await fn(f); } catch (err) { stavText(err.message); }
   };
 }
 
-priVyberu("fotka", "kousek", 1024, j => {
-  if (!j.nazev) return "Kousek se nepodařilo poznat, napiš název ručně.";
-  POLE.filter(id => ["ceny", "nova"].includes(id)).forEach(id => $(id).value = "");   // nový kousek
-  $("nalezene").innerHTML = $("novaZdroj").textContent = ""; $("vysledek").style.display = "none";
-  $("nazev").value = j.nazev; hledani = j.hledani; odkazy();
-  return `Odhad AI, zkontroluj: ${j.popis || j.nazev}`;
+function nahled(f) {
+  if (nahledURL) URL.revokeObjectURL(nahledURL);
+  nahledURL = URL.createObjectURL(f); $("nahled").src = nahledURL; $("thumb").hidden = false;
+}
+
+function chipy() {
+  const box = $("chipy"); box.replaceChildren();
+  [["Značka", posledni.znacka], ["Typ", posledni.typ], ["Velikost", posledni.velikost], ["Barva", posledni.barva],
+   ["Materiál", posledni.material], ["Model", posledni.model], ["Stav", STAV_NAZEV[posledni.stav]], ["Jistota", posledni.jistota]]
+    .forEach(([k, v]) => { if (v) box.append(el("span", "chip", k + ": " + v)); });
+}
+
+function odkazy() {
+  const q = encodeURIComponent(S.hledani || $("nazev").value.trim());
+  $("odkazy").replaceChildren(); $("hledejVinted").replaceChildren();
+  if (!q) return;
+  const vu = "https://www.vinted.cz/catalog?search_text=" + q;
+  $("odkazy").append(odkaz(vu, "Hledat na Vintedu"), odkaz("https://www.google.com/search?udm=28&q=" + q, "Cena nového na Google"));
+  const big = odkaz(vu, "Hledat na Vintedu"); big.classList.add("hlavni");
+  $("hledejVinted").append(big);
+}
+
+function novaKarta() {
+  const box = $("novaKarta"); box.replaceChildren();
+  const c = cis($("nova").value), n = posledni.nova || {};
+  box.append(el("div", "cena-velka", cenaOk(c) ? kc(c) : "nenalezeno"));
+  if (n.zdroj) box.append(el("p", "note", n.zdroj));
+  const u = bezpecnaUrl(n.url);
+  if (u) box.append(odkaz(u, "Zdroj ceny"));
+  box.append(el("p", "note", "Odhad AI nebo screenshot. Ověř, že jde o stejný kousek. Jinak zadej ručně v Ručně a screenshotech."));
+}
+
+function prepni(i) { S.vyber = S.vyber.includes(i) ? S.vyber.filter(x => x !== i) : [...S.vyber, i]; prodejRender(); vyhodnot(); uloz(); }
+
+function prodejRender() {
+  const box = $("prodej"); box.replaceChildren();
+  $("krok2Nic").hidden = S.prodej.length > 0;
+  $("pocet").textContent = S.prodej.length ? `${S.vyber.length} z ${S.prodej.length} zahrnuto` : "";
+  S.prodej.forEach((p, i) => {
+    const on = S.vyber.includes(i);
+    const karta = el("div", "kus" + (on ? " on" : ""));
+    karta.setAttribute("role", "checkbox"); karta.setAttribute("aria-checked", on); karta.tabIndex = 0;
+    const u = bezpecnaUrl(p.foto);
+    if (u) { const img = el("img"); img.src = u; img.alt = ""; img.loading = "lazy"; img.referrerPolicy = "no-referrer"; karta.append(img); }
+    else karta.append(el("div", "kus-foto-prazdne", "bez foto"));
+    const info = el("div", "kus-info");
+    info.append(el("p", "kus-n", p.nazev || "bez názvu"));
+    info.append(el("p", "kus-m", [p.velikost, p.web].filter(Boolean).join(" · ")));
+    const radek = el("div", "kus-radek");
+    radek.append(el("strong", "kus-c", cenaOk(p.cena) ? kc(p.cena) : "?"),
+                 el("span", "badge " + (p.shoda === "stejny" ? "stejny" : "podobny"), p.shoda === "stejny" ? "stejný" : "podobný"));
+    info.append(radek);
+    const ul = bezpecnaUrl(p.url);
+    if (ul) { const a = el("a", "kus-link", "Otevřít ↗"); a.href = ul; a.target = "_blank"; a.rel = "noopener noreferrer"; a.onclick = e => e.stopPropagation(); info.append(a); }
+    karta.append(info);
+    karta.onclick = () => prepni(i);
+    karta.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); prepni(i); } };
+    box.append(karta);
+  });
+}
+
+// Podobné kusy předvyber: stejné, a když je stejných méně než 3, přidej i podobné
+function aplikuj(j, novy) {
+  if (!j.nazev) throw new Error("Kousek se nepodařilo poznat, napiš název ručně.");
+  posledni = j;
+  $("nazev").value = j.nazev;
+  S.hledani = j.hledani || "";
+  if (STAV_KOEF[j.stav]) $("stav").value = STAV_KOEF[j.stav];
+  S.prodej = (Array.isArray(j.prodej) ? j.prodej : []).filter(p => p && cenaOk(p.cena));
+  const ident = S.prodej.map((_, i) => i).filter(i => S.prodej[i].shoda === "stejny");
+  const podob = S.prodej.map((_, i) => i).filter(i => S.prodej[i].shoda !== "stejny");
+  S.vyber = ident.length >= 3 ? ident : [...ident, ...podob];
+  if (novy) $("ceny").value = "";
+  const n = j.nova || {};
+  if (cenaOk(n.cena)) $("nova").value = Math.round(n.cena);
+  else if (novy) $("nova").value = "";
+  chipy(); odkazy(); novaKarta(); prodejRender(); vyhodnot(); uloz();
+  stavText(j.poznamka ? "Odhad AI: " + j.poznamka : "Odhad AI, zkontroluj název a ceny.");
+}
+
+async function analyzuj(novy) {
+  const soubory = [S.kousek, S.cedulka].filter(Boolean);
+  stavText("Čtu kousek…"); $("thumb").classList.add("skenuje");
+  try { aplikuj(await ai("analyza", soubory, 1024), novy); }
+  catch (err) { stavText(err.message); }
+  finally { $("thumb").classList.remove("skenuje"); }
+}
+
+naVyber("fotka", async f => { S.kousek = f[0]; S.cedulka = null; nahled(f[0]); await analyzuj(true); });
+naVyber("galerie", async f => { S.kousek = f[0]; S.cedulka = null; nahled(f[0]); await analyzuj(true); });
+naVyber("cedulka", async f => {
+  if (!S.kousek) { stavText("Nejdřív vyfoť kousek."); return; }
+  S.cedulka = f[0]; await analyzuj(false);
 });
-priVyberu("shotVinted", "ceny", 1800, j => {
-  if (!j.polozky.length) return "Na screenshotu jsem nenašel žádné ceny v Kč.";
-  $("ceny").value = [$("ceny").value.trim(), j.polozky.map(p => p.cena).join(", ")].filter(Boolean).join(", ");
-  $("nalezene").innerHTML = "<table>" + j.polozky.map(p => `<tr><td>${cisty(p.nazev)}</td><td>${kc(p.cena)}</td></tr>`).join("") + "</table>";
-  return `Přečteno ${j.polozky.length} cen. Smaž v poli ty, co nejsou stejný kousek.`;
+naVyber("shotVinted", async f => {
+  stavText("Čtu ceny z Vinted screenshotu…");
+  const j = await ai("ceny", f, 1800);
+  const polozky = (j.polozky || []).filter(p => p && cenaOk(p.cena));
+  if (!polozky.length) { stavText("Na screenshotu jsem nenašel žádné ceny v Kč."); return; }
+  polozky.forEach(p => {
+    S.vyber.push(S.prodej.length);
+    S.prodej.push({ nazev: p.nazev || "", cena: p.cena, url: "", web: "screenshot", foto: "", velikost: "", shoda: "podobny" });
+  });
+  stavText(`Přidáno ${polozky.length} cen do verdiktu. Odznač ty, co nejsou stejný kousek.`);
+  prodejRender(); vyhodnot(); uloz();
 });
-priVyberu("shotNova", "ceny", 1800, j => {
-  if (!j.polozky.length) return "Cenu nového jsem na screenshotu nenašel.";
-  const p = [...j.polozky].sort((a, b) => a.cena - b.cena)[j.polozky.length >> 1];
-  $("nova").value = p.cena;
-  $("novaZdroj").textContent = `Ze screenshotu: ${p.nazev || "bez názvu"} (prostřední z ${j.polozky.length} cen). Zkontroluj, že je to stejný kousek.`;
-  return "Cena nového doplněna.";
+naVyber("shotNova", async f => {
+  stavText("Čtu cenu nového…");
+  const j = await ai("ceny", f, 1800);
+  const polozky = (j.polozky || []).filter(p => p && cenaOk(p.cena));
+  if (!polozky.length) { stavText("Cenu nového jsem na screenshotu nenašel."); return; }
+  const p = [...polozky].sort((a, b) => a.cena - b.cena)[polozky.length >> 1];
+  $("nova").value = Math.round(p.cena);
+  posledni.nova = { cena: p.cena, url: "", zdroj: `Ze screenshotu: ${p.nazev || "bez názvu"} (prostřední z ${polozky.length} cen).` };
+  stavText("Cena nového doplněna."); novaKarta(); vyhodnot(); uloz();
 });
 
-$("nazev").oninput = () => { hledani = ""; odkazy(); };
-document.addEventListener("input", uloz);
+// Verdikt: stejné vzorce jako dřív (medián, stav, 0,92, prahy)
+function spocti() {
+  const nakup = cis($("nakup").value), posta = cis($("postovne").value) || 0;
+  const popl = (cis($("poplatek").value) || 0) / 100, koef = parseFloat($("stav").value);
+  const ceny = [
+    ...S.prodej.filter((_, i) => S.vyber.includes(i)).map(p => p.cena),
+    ...($("ceny").value.match(/\d+(?:[.,]\d+)?/g) || []).map(cis)
+  ].filter(cenaOk);
+  if (!(nakup >= 0) || ceny.length < 3) return null;
+  const med = median(ceny);
+  const platne = ceny.filter(c => c >= med * 0.4 && c <= med * 2.5);
+  const prum = platne.reduce((s, x) => s + x, 0) / platne.length;
+  const odhad = med * koef * 0.92;
+  const zisk = odhad * (1 - popl) - nakup - posta;
+  const marze = nakup + posta > 0 ? zisk / (nakup + posta) * 100 : 0;
+  let v, t;
+  if (zisk >= 100 && marze >= 40) { v = "ok"; t = "Koupit"; }
+  else if (zisk >= 30 && marze >= 15) { v = "mid"; t = "Hraniční"; }
+  else { v = "bad"; t = "Nekupovat"; }
+  const jistota = ceny.length >= 8 ? "dobrá" : ceny.length >= 5 ? "střední" : "nízká (málo cen)";
+  return { nazev: $("nazev").value.trim() || "(bez názvu)", nakup, posta, nova: cis($("nova").value), ceny, med, prum, odhad, zisk, marze, v, t, jistota };
+}
+
+function radek(k, v, cls) { const r = el("div", "radek"); r.append(el("span", null, k), el("b", cls ? "t-" + cls : null, v)); return r; }
+
+function vyhodnot() {
+  const r = spocti(), raz = $("razitko"), vyp = $("vypocet");
+  $("ulozit").disabled = !r;
+  if (!r) {
+    raz.className = "razitko neutral"; raz.textContent = "Doplň údaje"; posledniT = "";
+    vyp.replaceChildren(el("p", "note", "Potřebuju nákupní cenu a aspoň 3 srovnatelné ceny (nahraj screenshot z Vintedu nebo zadej ručně)."));
+    return;
+  }
+  if (r.t !== posledniT) {
+    raz.style.animation = "none"; void raz.offsetWidth; raz.style.animation = "";
+    posledniT = r.t;
+  }
+  raz.className = "razitko " + r.v; raz.textContent = r.t;
+  vyp.replaceChildren(
+    radek("Medián srovnatelných", kc(r.med)),
+    radek("Průměr bez extrémů", kc(r.prum)),
+    radek("Rozpětí", `${kc(Math.min(...r.ceny))} až ${kc(Math.max(...r.ceny))}`),
+    radek("Cena nového", cenaOk(r.nova) ? kc(r.nova) : "nenalezena"),
+    radek("Odhad prodejní ceny (odhad)", kc(r.odhad)),
+    radek("Náklady (nákup + poštovné)", kc(r.nakup + r.posta)),
+    radek("Zisk", `${kc(r.zisk)} (${Math.round(r.marze)} %)`, r.v),
+    radek("Jistota odhadu", r.jistota),
+    el("p", "note", "Odhad = medián × stav × 0,92 (rychlý prodej). Ceny jsou odhad, ne jistota.")
+  );
+}
+
+function vykresli() {
+  const box = $("seznam"); box.replaceChildren();
+  const d = nacti();
+  if (!d.length) { box.append(el("p", "note", "Zatím nic.")); return; }
+  d.forEach(x => {
+    const it = el("div", "item"), l = el("span");
+    l.append(el("b", null, x.nazev || "(bez názvu)"), el("span", null, `${x.kdy}, nákup ${kc(x.nakup)}`));
+    const p = el("span", "t-" + x.v);
+    p.append(el("span", null, x.t), document.createElement("br"), el("span", null, kc(x.zisk)));
+    it.append(l, p); box.append(it);
+  });
+}
+
+$("ulozit").onclick = () => {
+  const r = spocti(); if (!r) return;
+  const data = nacti();
+  data.unshift({ nazev: r.nazev, nakup: r.nakup, odhad: Math.round(r.odhad), zisk: Math.round(r.zisk), v: r.v, t: r.t, kdy: new Date().toLocaleDateString("cs-CZ") });
+  localStorage.setItem(KLIC, JSON.stringify(data.slice(0, 50)));
+  vykresli(); stavText("Uloženo do historie.");
+};
+
+// Rozdělaný kousek přežije odskok na Vinted i reload appky
+function uloz() {
+  localStorage.setItem(ROZDELANE, JSON.stringify({ hledani: S.hledani, prodej: S.prodej, vyber: S.vyber, posledni, ...Object.fromEntries(POLE.map(id => [id, $(id).value])) }));
+}
+
+document.addEventListener("input", e => {
+  if (e.target.id === "nazev") { S.hledani = ""; odkazy(); }
+  novaKarta(); vyhodnot(); uloz();
+});
+document.addEventListener("change", e => { if (e.target.id === "stav") { vyhodnot(); uloz(); } });
+
 const r = JSON.parse(localStorage.getItem(ROZDELANE) || "{}");
 POLE.forEach(id => { if (r[id] !== undefined) $(id).value = r[id]; });
-hledani = r.hledani || ""; odkazy();
+S.hledani = r.hledani || ""; S.prodej = Array.isArray(r.prodej) ? r.prodej : []; S.vyber = Array.isArray(r.vyber) ? r.vyber : [];
+posledni = r.posledni || {};
+chipy(); odkazy(); novaKarta(); prodejRender(); vyhodnot(); vykresli();
 
-$("spocitat").onclick = vyhodnot;
 $("smazat").onclick = () => { if (confirm("Smazat všechny uložené položky?")) { localStorage.removeItem(KLIC); vykresli(); } };
 vykresli();
 </script>
