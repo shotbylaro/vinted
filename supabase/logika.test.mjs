@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { zpracuj } from './logika.js';
+import { inzeraty, zpracuj } from './logika.js';
 
 assert.deepEqual(zpracuj('ceny', '```json\n{"polozky":[{"nazev":"a","cena":450.4},{"nazev":"b","cena":null},{"cena":"300"},{"cena":-5}]}\n```'),
   { polozky: [{ nazev: 'a', cena: 450 }] });
@@ -9,4 +9,19 @@ assert.throws(() => zpracuj('ceny', 'nevím'));
 const a = zpracuj('analyza', '{"nazev":"Bunda","stav":"super","novaCena":"5000"}');
 assert.deepEqual([a.hledani, a.stav, a.jistota, a.nova.cena, a.prodej], ['Bunda', '', 'nizka', null, []]);
 assert.equal(zpracuj('analyza', '{"novaCena":5490}').nova.cena, 5490);
+// vymyšlená stránka hledání ve stejném formátu (skutečná data do veřejného repa nepatří)
+const vec = (id, znacka, druhy, cena, navic = {}) => ({ id, productItem: {
+  title: `${znacka} Model "X" ]} ${id}`, url: `/items/${id}-x`, price: { amount: cena, currencyCode: 'CZK' },
+  thumbnailUrl: 'https://example.com/a.webp', itemBox: { firstLine: znacka, secondLine: druhy }, ...navic } });
+const stranka = (items) => `<script>self.__next_f.push([1,${JSON.stringify('1:{"items":{"items":' + JSON.stringify(items) + '}}')}])</script>`;
+const web = stranka([
+  vec(1, 'Carhartt', 'M · Dobrý', '100.40'), vec(2, 'Carhartt', 'M · Dobrý', '200'), vec(3, 'Carhartt WIP', 'M / 38 · Dobrý', '300'),
+  vec(4, 'Jiná', 'M · Dobrý', '400'), vec(5, 'Carhartt', 'L · Dobrý', '500'),
+  vec(6, 'Carhartt', 'M · Dobrý', '600', { isPromoted: true }), vec(7, 'Carhartt', 'M · Dobrý', '700', { price: { amount: '7', currencyCode: 'EUR' } }),
+]);
+assert.deepEqual(inzeraty(web).map((p) => p.cena), [100, 200, 300, 400, 500]);
+assert.deepEqual(inzeraty(web, { znacka: 'Carhartt', velikost: 'm' }).map((p) => p.cena), [100, 200, 300]);
+assert.deepEqual(inzeraty(web, { velikost: 'L' }).length, 5);   // jen jeden kus L: nezužuje
+assert.deepEqual([inzeraty(web)[0].url, inzeraty(web)[0].velikost, inzeraty(web)[0].stav], ['https://www.vinted.cz/items/1-x', 'M', 'Dobrý']);
+assert.deepEqual(inzeraty('<html>captcha</html>'), []);
 console.log('ok');
