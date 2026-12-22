@@ -2,7 +2,7 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#ff7a1a">
@@ -11,9 +11,11 @@
   :root { --or:#ff7a1a; --or-d:#e25f00; --ye:#ffd23f; --cr:#fff7ec; --tx:#1f1b16; --dim:#7d7165; --ln:#f2e2cc; --ok:#15803d; --mid:#b45309; --bad:#b91c1c; }
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
+  html, body { overflow-x:hidden; overscroll-behavior-x:none; touch-action:pan-y; }
+  .radek span, .chip, .note, .status, .item span { overflow-wrap:anywhere; }
   body { margin:0 auto; max-width:560px; background:var(--cr); color:var(--tx); font:16px/1.4 -apple-system, system-ui, sans-serif; padding:max(18px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom)); }
   .kicker { margin:0; font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--or-d); }
-  h1 { font-size:40px; line-height:1; margin:4px 0 6px; font-weight:900; letter-spacing:-.02em; }
+  h1 { color:var(--or-d); font-size:38px; line-height:1; margin:4px 0 6px; font-weight:900; letter-spacing:-.02em; }
   .hl { background:var(--ye); padding:0 6px; border-radius:10px; box-decoration-break:clone; }
   .sub { margin:0 0 18px; color:var(--dim); font-size:15px; }
   h2 { font-size:17px; margin:0 0 10px; font-weight:800; display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
@@ -22,7 +24,7 @@
   input:focus, select:focus, textarea:focus { outline:none; border-color:var(--or); }
   textarea { min-height:84px; resize:vertical; }
   .rada { display:flex; gap:10px; } .rada > div { flex:1; min-width:0; }
-  .karta { background:#fff; border-radius:22px; padding:16px; margin-top:14px; box-shadow:0 2px 0 var(--ln), 0 10px 24px -14px rgba(255,122,26,.35); }
+  .karta { background:#fff; border-radius:22px; padding:16px; margin-top:14px; }
   .hid { position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; }
   .btn-velky { position:relative; display:flex; align-items:center; justify-content:center; gap:10px; background:var(--or); color:#fff; border-radius:24px; padding:22px; font-size:22px; font-weight:900; cursor:pointer; box-shadow:0 8px 0 var(--or-d); margin:0; text-align:center; }
   .btn-velky:active { transform:translateY(4px); box-shadow:0 4px 0 var(--or-d); }
@@ -92,9 +94,8 @@
 </head>
 <body>
 <header>
-  <p class="kicker">sekáč → Vinted</p>
-  <h1>Vinted <span class="hl">checker</span></h1>
-  <p class="sub">Vyfoť kousek. Appka pozná, co to je, a najde podobné kousky na Vintedu. Foť jen oblečení, ne lidi.</p>
+  <h1>Vinted checker</h1>
+  <p class="sub">Vyfoť kousek a uvidíš, za kolik se prodává. Foť jen oblečení, ne lidi.</p>
 </header>
 
 <label class="btn-velky">
@@ -104,43 +105,41 @@
 </label>
 <div class="rada-tl">
   <label class="btn-mal">Z galerie<input id="galerie" class="hid" type="file" accept="image/*"></label>
-  <label class="btn-mal ye">+ Další fotka<input id="cedulka" class="hid" type="file" accept="image/*" capture="environment"></label>
 </div>
-<p class="note">Nejdřív celý kousek. Štítek, značka nebo detail modelu výsledek upřesní.</p>
 <p class="status" id="stavAI" role="status" aria-live="polite"></p>
 
 <section class="karta">
-  <span class="krok">1</span><b>Kousek</b>
+  <b>Kousek</b>
   <div class="thumb" id="thumb" hidden><img id="nahled" alt=""></div>
   <label for="nazev">Název (odhad AI, uprav)</label>
   <input id="nazev" placeholder="např. Carhartt bunda Detroit M">
   <div class="chipy" id="chipy"></div>
   <div class="mini" id="mini"></div>
   <div id="opravy" hidden>
-    <p class="note">Není to ono? Přidej fotku štítku nebo značky, nebo uprav název a hledej znovu.</p>
-    <div class="rada-tl"><label class="btn-mal ye" for="cedulka">+ Další fotka</label><button type="button" class="btn-mal" id="znovu">Hledat ceny znovu</button></div>
+    <p class="note">Není to ono? Vyfoť štítek, nebo do názvu dopiš třeba barvu a hledej znovu.</p>
+    <div class="rada-tl"><label class="btn-mal ye">+ Další fotka<input id="cedulka" class="hid" type="file" accept="image/*" capture="environment"></label><button type="button" class="btn-mal" id="znovu">Hledat ceny znovu</button></div>
   </div>
   <div class="odkazy" id="odkazy"></div>
 </section>
 
 <section class="karta">
-  <h2><span><span class="krok">2</span>Ceny z Vintedu</span><span id="pocet" class="note"></span></h2>
+  <h2><span>Ceny z Vintedu</span><span id="pocet" class="note"></span></h2>
   <div id="krok2Nic">
     <p class="note">Po vyfocení se tu ukážou podobné kousky z Vintedu. Když nic nenajde, otevři hledání a nahraj screenshot.</p>
     <div id="hledejVinted"></div>
   </div>
-  <p class="note">Jsou to nabídkové ceny, ne prodané kusy. Ťuknutím vyřadíš ty, co nesedí.</p>
+  <p class="note">Nabídkové ceny. Ťuknutím vyřadíš, co nesedí.</p>
   <div id="prodej"></div>
   <label class="btn-mal ye" style="margin-top:12px">Přidat ceny ze screenshotu<input id="shotVinted" class="hid" type="file" accept="image/*" multiple></label>
 </section>
 
 <section class="karta">
-  <h2><span><span class="krok">3</span>Cena nového</span></h2>
+  <h2><span>Cena nového</span></h2>
   <div id="novaKarta"></div>
 </section>
 
 <section class="karta">
-  <h2><span><span class="krok">4</span>Nákup</span></h2>
+  <h2><span>Nákup</span></h2>
   <div class="rada">
     <div><label for="nakup">Cena v sekáči (Kč)</label><input id="nakup" inputmode="decimal" placeholder="150"></div>
     <div><label for="postovne">Poštovné (Kč)</label><input id="postovne" inputmode="decimal" value="69"></div>
@@ -240,7 +239,7 @@ function chipy() {
 function odkazy() {
   const q = encodeURIComponent(S.hledani || $("nazev").value.trim());
   $("odkazy").replaceChildren(); $("hledejVinted").replaceChildren();
-  $("opravy").hidden = !$("nazev").value.trim();
+  $("opravy").hidden = !(S.kousek || $("nazev").value.trim());
   if (!q) return;
   const vu = "https://www.vinted.cz/catalog?search_text=" + q;
   $("odkazy").append(odkaz(vu, "Hledat na Vintedu"), odkaz("https://www.google.com/search?udm=28&q=" + q, "Cena nového na Google"));
@@ -255,7 +254,7 @@ function novaKarta() {
   if (n.zdroj) box.append(el("p", "note", n.zdroj));
   const u = bezpecnaUrl(n.url);
   if (u) box.append(odkaz(u, "Zdroj ceny"));
-  box.append(el("p", "note", "Odhad AI nebo screenshot. Ověř, že jde o stejný kousek. Jinak zadej ručně v Ručně a screenshotech."));
+  box.append(el("p", "note", "Jen orientační. Opravit ji můžeš dole v „Ručně“."));
 }
 
 function prepni(i) { S.vyber = S.vyber.includes(i) ? S.vyber.filter(x => x !== i) : [...S.vyber, i]; prodejRender(); vyhodnot(); uloz(); }
