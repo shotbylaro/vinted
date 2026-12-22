@@ -314,7 +314,11 @@ function aplikuj(j, novy) {
 
 async function analyzuj(novy) {
   const moje = ++beh;
-  if (novy) { nastavProdej([], true); vyhodnot(); }   // ať verdikt nepočítá z cen minulého kousku
+  if (novy) {   // nic z minulého kousku nesmí zůstat, ani když se čtení nepovede
+    posledni = {}; S.hledani = "";
+    ["nazev", "ceny", "nova"].forEach(id => $(id).value = "");
+    nastavProdej([], true); chipy(); odkazy(); novaKarta(); vyhodnot(); uloz();
+  }
   stavText("Čtu fotky a hledám na Vintedu…"); $("thumb").classList.add("skenuje");
   try {
     const j = await ai("analyza", [S.kousek, ...S.dalsi], 1024);
@@ -328,7 +332,8 @@ async function analyzuj(novy) {
 $("znovu").onclick = async () => {
   const dotaz = (S.hledani || $("nazev").value).trim().slice(0, 100), moje = ++beh;
   const vNazvu = x => x && dotaz.toLowerCase().includes(x.toLowerCase()) ? x : "";
-  stavText("Hledám na Vintedu…");
+  if (dotaz.length < 2) return;
+  stavText("Hledám na Vintedu…"); $("thumb").classList.remove("skenuje");
   try {
     const j = await volej({ rezim: "hledej", dotaz, znacka: vNazvu(posledni.znacka), model: vNazvu(posledni.model), velikost: posledni.velikost || "" });
     if (moje !== beh) return;
@@ -396,7 +401,8 @@ function spocti() {
   if (zisk >= 100 && marze >= 40) { v = "ok"; t = "Koupit"; }
   else if (zisk >= 30 && marze >= 15) { v = "mid"; t = "Hraniční"; }
   else { v = "bad"; t = "Nekupovat"; }
-  const jistota = ceny.length >= 8 ? "dobrá" : ceny.length >= 5 ? "střední" : "nízká (málo cen)";
+  const zHledani = S.prodej.some((p, i) => p.web === "Vinted" && S.vyber.includes(i));   // jen podobné kusy: nikdy „dobrá“
+  const jistota = ceny.length >= 8 && !zHledani ? "dobrá" : ceny.length >= 5 ? "střední" : "nízká (málo cen)";
   return { nazev: $("nazev").value.trim() || "(bez názvu)", nakup, posta, nova: cis($("nova").value), ceny, med, prum, odhad, zisk, marze, v, t, jistota };
 }
 
@@ -424,7 +430,7 @@ function vyhodnot() {
     radek("Náklady (nákup + poštovné)", kc(r.nakup + r.posta)),
     radek("Zisk", `${kc(r.zisk)} (${Math.round(r.marze)} %)`, r.v),
     radek("Jistota odhadu", r.jistota),
-    el("p", "note", "Odhad = medián × stav × 0,92 (rychlý prodej). Ceny jsou odhad, ne jistota.")
+    el("p", "note", "Počítá se z nabídkových cen, skutečně se prodává spíš levněji. Odhad = medián × stav × 0,92.")
   );
 }
 
