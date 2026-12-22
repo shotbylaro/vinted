@@ -180,7 +180,7 @@ function priVyberu(id, rezim, max, hotovo) {
 
 priVyberu("fotka", "kousek", 1024, j => {
   if (!j.nazev) return "Kousek se nepodařilo poznat, napiš název ručně.";
-  POLE.filter(id => ["nakup", "ceny", "nova"].includes(id)).forEach(id => $(id).value = "");   // nový kousek
+  POLE.filter(id => ["ceny", "nova"].includes(id)).forEach(id => $(id).value = "");   // nový kousek
   $("nalezene").innerHTML = $("novaZdroj").textContent = ""; $("vysledek").style.display = "none";
   $("nazev").value = j.nazev; hledani = j.hledani; odkazy();
   return `Odhad AI, zkontroluj: ${j.popis || j.nazev}`;
