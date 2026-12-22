@@ -37,7 +37,7 @@ if not env.get('VINTED_KOD'):
 token = nacti(Path.home() / '.ucitelka.env')['SUPABASE_ACCESS_TOKEN']
 
 # tabulka pro „líbí se mi“; RLS bez pravidel = přímo z internetu se k ní nikdo nedostane
-posli('tabulka:', '/database/query', json.dumps({'query': 'create table if not exists vinted_libi (url text primary key, nazev text, cena int, foto text, web text, kdy timestamptz default now()); alter table vinted_libi enable row level security;'}).encode())
+posli('tabulka:', '/database/query', json.dumps({'query': 'create table if not exists vinted_libi (url text primary key, nazev text, cena int, foto text, web text, kdy timestamptz default now()); alter table vinted_libi enable row level security; grant select, insert, update, delete on public.vinted_libi to service_role;'}).encode())
 posli('secrets:', '/secrets', json.dumps([{'name': k, 'value': env[k]} for k in ('GEMINI_VINTED_KEY', 'VINTED_KOD') if env.get(k)]).encode())
 b = 'vintedBOUNDARY'
 meta = json.dumps({'entrypoint_path': 'index.ts', 'name': 'vinted', 'verify_jwt': False})
