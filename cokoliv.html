@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ff7a1a">
+<title>Levnější verze</title>
+<style>
+  :root { --or:#ff7a1a; --or-d:#e25f00; --ye:#ffd23f; --cr:#fff7ec; --tx:#1f1b16; --dim:#7d7165; --ln:#f2e2cc; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html, body { overflow-x:hidden; overscroll-behavior-x:none; touch-action:pan-y; }
+  body { margin:0 auto; max-width:560px; background:var(--cr); color:var(--tx); font:16px/1.4 -apple-system, system-ui, sans-serif; padding:max(18px, env(safe-area-inset-top)) 16px 40px; overflow-wrap:anywhere; }
+  h1 { color:var(--or-d); font-size:34px; margin:4px 0; font-weight:900; }
+  .note { color:var(--dim); font-size:14px; margin:8px 0; }
+  .velky, .btn { display:block; text-align:center; border:0; border-radius:16px; padding:14px; font:inherit; font-weight:800; cursor:pointer; color:var(--tx); background:var(--ye); text-decoration:none; width:100%; margin-top:10px; }
+  .velky { background:var(--or); color:#fff; font-size:21px; padding:22px; }
+  .bily { background:#fff; border:1.5px solid var(--ln); font-weight:700; }
+  .hid { position:absolute; opacity:0; width:1px; height:1px; }
+  input[type=text], input:not([type]) { width:100%; border:1.5px solid var(--ln); border-radius:14px; padding:12px; font:inherit; background:#fff; }
+  label.popisek { display:block; font-size:13px; color:var(--dim); font-weight:600; margin:12px 0 4px; }
+  #nahled { width:100%; height:200px; object-fit:cover; border-radius:16px; margin-top:12px; }
+  a.zpet { color:var(--or-d); }
+  .status { color:var(--or-d); font-weight:600; min-height:20px; }
+  .kus { display:flex; gap:12px; background:#fff; border-radius:16px; padding:10px; margin-top:8px; color:inherit; text-decoration:none; }
+  .kus img { width:84px; height:84px; border-radius:12px; object-fit:cover; background:var(--ln); flex:none; }
+  .kus div { min-width:0; }
+  .kus strong { display:block; font-size:18px; }
+  .obal { position:relative; }
+  .obal .kus { padding-right:56px; }
+  .srdce { position:absolute; right:8px; top:8px; width:40px; height:40px; border:0; border-radius:50%; background:var(--cr); color:var(--or-d); font-size:22px; }
+  h2 { font-size:18px; margin:24px 0 0; }
+  .rada { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+</style>
+</head>
+<body>
+<h1>Levnější verze</h1>
+<p class="note">Vyfoť drahou věc a najdu levnější podobné. <a class="zpet" href="./">Zpět na oblečení</a></p>
+<label class="velky">Vyfotit věc<input id="foto" class="hid" type="file" accept="image/*" capture="environment"></label>
+<label class="btn bily">Z galerie<input id="galerie" class="hid" type="file" accept="image/*"></label>
+<p class="status" id="stav" role="status" aria-live="polite"></p>
+<img id="nahled" alt="" hidden>
+<p class="note" id="popis"></p>
+<label class="popisek" for="nazev">Co hledat (uprav, třeba „šedá rohová sedačka“)</label>
+<input id="nazev">
+<label class="popisek" for="max">Ukázat jen do (Kč)</label>
+<input id="max" inputmode="numeric" placeholder="bez limitu">
+<button type="button" class="btn" id="znovu">Hledat znovu</button>
+<div id="vysledky"></div>
+<p class="note" id="pozn" hidden>U Aukra může být cena aktuální příhoz v aukci. Jestli to vypadá stejně, posuď podle fotky.</p>
+<div class="rada" id="odkazy"></div>
+<h2>Líbí se mi</h2>
+<button type="button" class="btn bily" id="ukazUlozene">Zobrazit uložené</button>
+<div id="ulozene"></div>
+<script>
+const $ = id => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const kc = n => Math.round(n).toLocaleString("cs-CZ") + " Kč";
+const https = u => typeof u === "string" && u.startsWith("https://") ? u : "";
+const API = "https://jjlqudkxwqvuhitiqicr.supabase.co/functions/v1/vinted", KOD = "vinted-checker-kod";
+let nabidky = [], beh = 0;
+
+async function volej(telo) {
+  let kod = localStorage.getItem(KOD);
+  if (!kod) { kod = (prompt("Přístupový kód (jen poprvé)") || "").trim(); if (!kod) throw new Error("Bez kódu to nejde."); localStorage.setItem(KOD, kod); }
+  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", "x-kod": kod }, body: JSON.stringify(telo) })
+    .catch(() => { throw new Error("Nejde se připojit."); });
+  if (r.status === 401) localStorage.removeItem(KOD);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.chyba || "Chyba " + r.status);
+  return j;
+}
+
+async function zmensi(soubor) {
+  const img = new Image(); img.src = URL.createObjectURL(soubor); await img.decode();
+  const k = Math.min(1, 1024 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+  c.width = img.width * k; c.height = img.height * k; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.85).split(",")[1];
+}
+
+const libene = new Set();
+
+function karta(p, poZmene) {
+  const obal = el("div", "obal"), a = el("a", "kus"), img = el("img"), t = el("div"), s = el("button", "srdce");
+  a.href = https(p.url); a.target = "_blank"; a.rel = "noopener noreferrer";
+  img.src = https(p.foto); img.alt = ""; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+  t.append(el("strong", null, kc(p.cena)), el("span", null, p.nazev), el("p", "note", p.web));
+  a.append(img, t);
+  const stav = () => { const on = libene.has(p.url); s.textContent = on ? "♥" : "♡"; s.setAttribute("aria-pressed", on); s.setAttribute("aria-label", on ? "Odebrat z oblíbených" : "Líbí se mi"); };
+  s.type = "button"; stav();
+  s.onclick = async () => {
+    const bylo = libene.has(p.url);
+    s.disabled = true;
+    try { await volej({ rezim: "libi", dotaz: bylo ? "smazat" : "pridat", polozka: p }); bylo ? libene.delete(p.url) : libene.add(p.url); stav(); poZmene?.(); }
+    catch (err) { $("stav").textContent = err.message; }
+    s.disabled = false;
+  };
+  obal.append(a, s); return obal;
+}
+
+function vykresli() {
+  const max = parseFloat($("max").value.replace(/\s/g, "")) || Infinity;
+  const videt = nabidky.filter(p => p.cena <= max);
+  $("vysledky").replaceChildren(...videt.map(p => karta(p)));
+  $("pozn").hidden = !videt.length;
+  if (nabidky.length && !videt.length) $("vysledky").replaceChildren(el("p", "note", "Pod tímhle limitem nic není."));
+}
+
+async function nactiUlozene() {
+  try {
+    const j = await volej({ rezim: "libi", dotaz: "seznam" });
+    libene.clear(); j.polozky.forEach(p => libene.add(p.url));
+    $("ulozene").replaceChildren(...(j.polozky.length ? j.polozky.map(p => karta(p, nactiUlozene)) : [el("p", "note", "Zatím nic.")]));
+    vykresli();
+  } catch (err) { $("stav").textContent = err.message; }
+}
+$("ukazUlozene").onclick = nactiUlozene;
+
+function odkazy() {
+  const q = encodeURIComponent($("nazev").value.trim());
+  $("odkazy").replaceChildren(...(q ? [
+    ["Bazoš", "https://www.bazos.cz/search.php?hledat=" + q], ["Sbazar", "https://www.sbazar.cz/hledej/" + q],
+    ["Heureka", "https://www.heureka.cz/?h%5Bfraze%5D=" + q], ["AliExpress", "https://www.aliexpress.com/wholesale?SearchText=" + q],
+    ["IKEA", "https://www.ikea.com/cz/cs/search/?q=" + q], ["Google nákupy", "https://www.google.com/search?udm=28&q=" + q]
+  ].map(([t, u]) => { const a = el("a", "btn bily", t + " ↗"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; }) : []));
+}
+
+function ukaz(j) {
+  nabidky = (Array.isArray(j.nabidky) ? j.nabidky : []).filter(p => p && p.cena > 0);
+  vykresli(); odkazy();
+  $("stav").textContent = j.poznamka || (nabidky.length ? "Od nejlevnějšího: " + nabidky.length : "Nic jsem nenašel.");
+}
+
+async function zFotky(e) {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  const moje = ++beh;
+  nabidky = []; $("nazev").value = ""; $("popis").textContent = ""; vykresli(); odkazy();   // nic z minulé věci
+  $("nahled").src = URL.createObjectURL(f); $("nahled").hidden = false;
+  $("stav").textContent = "Poznávám a hledám…";
+  try {
+    const j = await volej({ rezim: "vec", obrazky: [await zmensi(f)] });
+    if (moje !== beh) return;
+    if (!j.nazev) throw new Error("Nepoznal jsem to, napiš, co hledat.");
+    $("nazev").value = j.hledani || j.nazev;
+    $("popis").textContent = [j.nazev, j.popis, j.cenaNove ? "nová asi " + kc(j.cenaNove) + " (odhad AI)" : ""].filter(Boolean).join(". ");
+    ukaz(j);
+  } catch (err) { if (moje === beh) $("stav").textContent = err.message; }
+}
+$("foto").onchange = zFotky; $("galerie").onchange = zFotky;
+$("znovu").onclick = async () => {
+  const dotaz = $("nazev").value.trim().slice(0, 100);
+  if (dotaz.length < 2) return;
+  const moje = ++beh; $("stav").textContent = "Hledám…";
+  try { const j = await volej({ rezim: "vec_hledej", dotaz }); if (moje === beh) ukaz(j); }
+  catch (err) { if (moje === beh) $("stav").textContent = err.message; }
+};
+$("max").oninput = vykresli; $("nazev").oninput = odkazy;
+</script>
+</body>
+</html>

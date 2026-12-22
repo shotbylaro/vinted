@@ -55,8 +55,25 @@ export function inzeraty(html, { znacka = '', model = '', velikost = '' } = {}) 
   return vyber.slice(0, 16);
 }
 
+// Nabídky z Aukra: standardní JSON-LD ve stránce hledání. U aukcí je to aktuální příhoz, ne konečná cena.
+export function aukro(html) {
+  try {
+    const j = JSON.parse(String(html).match(/<script type="application\/ld\+json" id="jsonld-LISTING">(.*?)<\/script>/s)[1]);
+    return j.mainEntity.itemListElement.map((x) => ({
+      nazev: text(x.name), cena: x.offers?.priceCurrency === 'CZK' ? castka(Number(x.offers.price)) : null,
+      url: String(x.url), foto: typeof x.image === 'string' ? x.image : '', web: 'Aukro',
+    })).filter((p) => p.cena !== null && p.url.startsWith('https://aukro.cz/'));
+  } catch { return []; }
+}
+
+// Od nejlevnějšího; pod 50 Kč jsou vyvolávací ceny a drobnosti, které by jen mátly.
+export const levne = (...seznamy) => seznamy.flatMap((s) => s.slice(0, 16)).filter((p) => p.cena >= 50).sort((a, b) => a.cena - b.cena);
+
 export function zpracuj(rezim, odpoved) {
   const j = JSON.parse(String(odpoved).replace(/^\s*```(?:json)?|```\s*$/g, ''));
+  if (rezim === 'vec') {
+    return { nazev: text(j.nazev), popis: text(j.popis), hledani: text(j.hledani) || text(j.nazev), cenaNove: castka(j.cenaNove) };
+  }
   if (rezim === 'analyza') {
     const jeden = (x, povolene, jinak) => (povolene.includes(x) ? x : jinak);
     const nova = castka(j.novaCena);

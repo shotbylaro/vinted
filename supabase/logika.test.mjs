@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { inzeraty, zpracuj } from './logika.js';
+import { aukro, inzeraty, levne, zpracuj } from './logika.js';
 
 assert.deepEqual(zpracuj('ceny', '```json\n{"polozky":[{"nazev":"a","cena":450.4},{"nazev":"b","cena":null},{"cena":"300"},{"cena":-5}]}\n```'),
   { polozky: [{ nazev: 'a', cena: 450 }] });
@@ -24,4 +24,9 @@ assert.deepEqual(inzeraty(web, { znacka: 'Carhartt', velikost: 'm' }).map((p) =>
 assert.deepEqual(inzeraty(web, { velikost: 'L' }).length, 5);   // jen jeden kus L: nezužuje
 assert.deepEqual([inzeraty(web)[0].url, inzeraty(web)[0].velikost, inzeraty(web)[0].stav], ['https://www.vinted.cz/items/1-x', 'M', 'Dobrý']);
 assert.deepEqual(inzeraty('<html>captcha</html>'), []);
+const auk = (p) => `<script type="application/ld+json" id="jsonld-LISTING">${JSON.stringify({ mainEntity: { itemListElement: p } })}</script>`;
+const a1 = aukro(auk([500, 1, 90].map((price) => ({ name: 'x', url: 'https://aukro.cz/x', offers: { price, priceCurrency: 'CZK' } }))));
+assert.deepEqual(levne(a1).map((p) => p.cena), [90, 500]);
+assert.deepEqual(aukro('<html></html>'), []);
+assert.equal(zpracuj('vec', '{"nazev":"Gauč"}').hledani, 'Gauč');
 console.log('ok');
