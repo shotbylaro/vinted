@@ -1,7 +1,8 @@
 // Vinted checker: fotka nebo screenshot -> Gemini -> JSON. Klíč zůstává na serveru.
 import { zpracuj } from "./logika.js";
 
-const GEMINI = Deno.env.get("GEMINI_VINTED_KEY")!;
+// Vlastní klíč, pokud je; jinak klíč školního bota (stejný Supabase projekt, sdílený limit).
+const GEMINI = (Deno.env.get("GEMINI_VINTED_KEY") || Deno.env.get("GEMINI_API_KEY"))!;
 const KOD = Deno.env.get("VINTED_KOD")!;
 const MODELY = ["gemini-3.8-flash", "gemini-3.1-flash-lite"];
 const CORS = {

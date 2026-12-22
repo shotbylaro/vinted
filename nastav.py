@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Nasadí funkci `vinted` do Supabase. Spouštět opakovaně jde:  python3 -I nastav.py
 
-Klíč z AI Studia dej do ~/.vinted.env jako řádek GEMINI_VINTED_KEY=...
+Funkce používá klíč školního bota; vlastní jde přidat do ~/.vinted.env jako GEMINI_VINTED_KEY=...
 SUPABASE_ACCESS_TOKEN se bere z ~/.ucitelka.env. Přístupový kód se vyrobí sám.
 """
 import json, os, secrets, sys, urllib.error, urllib.request
@@ -29,8 +29,6 @@ def posli(co, cesta, data, typ='application/json'):
 
 
 env = nacti(SOUBOR)
-if not env.get('GEMINI_VINTED_KEY'):
-    sys.exit(f'V {SOUBOR} chybí řádek GEMINI_VINTED_KEY=...')
 if not env.get('VINTED_KOD'):
     env['VINTED_KOD'] = secrets.token_urlsafe(9)
     with SOUBOR.open('a') as f:
@@ -38,7 +36,7 @@ if not env.get('VINTED_KOD'):
     SOUBOR.chmod(0o600)
 token = nacti(Path.home() / '.ucitelka.env')['SUPABASE_ACCESS_TOKEN']
 
-posli('secrets:', '/secrets', json.dumps([{'name': k, 'value': env[k]} for k in ('GEMINI_VINTED_KEY', 'VINTED_KOD')]).encode())
+posli('secrets:', '/secrets', json.dumps([{'name': k, 'value': env[k]} for k in ('GEMINI_VINTED_KEY', 'VINTED_KOD') if env.get(k)]).encode())
 b = 'vintedBOUNDARY'
 meta = json.dumps({'entrypoint_path': 'index.ts', 'name': 'vinted', 'verify_jwt': False})
 telo = f'--{b}\r\nContent-Disposition: form-data; name="metadata"\r\n\r\n{meta}\r\n'
