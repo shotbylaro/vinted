@@ -78,6 +78,27 @@ async function libi(akce: unknown, p: { url?: unknown; nazev?: unknown; cena?: u
   return odpovez({ polozky: akce === "seznam" ? await r.json() : [] });
 }
 
+// Záloha appky Karty (appky/karty): jeden řádek v tabulce karty_zaloha, stejný přístupový kód jako Vinted checker.
+async function karty(data: unknown) {
+  const tabulka = Deno.env.get("SUPABASE_URL") + "/rest/v1/karty_zaloha";
+  const klic = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const hlavicky = { apikey: klic, Authorization: "Bearer " + klic, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" };
+  let r: Response;
+  if (data === undefined) r = await fetch(tabulka + "?select=data&id=eq.1", { headers: hlavicky });
+  else {
+    const d = data as { cas?: unknown; karty?: unknown };
+    if (!d || typeof d.cas !== "number" || !Array.isArray(d.karty) || d.karty.length > 100 || JSON.stringify(d).length > 4_000_000) {
+      return odpovez({ chyba: "Záloha je moc velká nebo vadná." }, 400);
+    }
+    r = await fetch(tabulka, { method: "POST", headers: hlavicky, body: JSON.stringify({ id: 1, data: { cas: d.cas, karty: d.karty } }) });
+  }
+  if (!r.ok) {
+    console.error("karty " + r.status);
+    return odpovez({ chyba: "Záloha na serveru teď nejde." }, 502);
+  }
+  return odpovez({ data: data === undefined ? (await r.json())[0]?.data ?? null : null });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (!KOD || req.headers.get("x-kod") !== KOD) return odpovez({ chyba: "Špatný kód." }, 401);
@@ -89,6 +110,7 @@ Deno.serve(async (req) => {
     return odpovez(await vinted(dotaz.trim(), { znacka: kratky(znacka), model: kratky(model), velikost: kratky(velikost) }));
   }
   if (rezim === "libi") return libi(dotaz, telo.polozka);
+  if (rezim === "karty") return karty(telo.data);
   if (rezim === "vec_hledej") {
     if (typeof dotaz !== "string" || dotaz.trim().length < 2 || dotaz.length > 100) return odpovez({ chyba: "Špatný požadavek." }, 400);
     return odpovez(await nabidky(dotaz.trim()));
