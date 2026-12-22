@@ -4,7 +4,8 @@ import { zpracuj } from "./logika.js";
 // Vlastní klíč, pokud je; jinak klíč školního bota (stejný Supabase projekt, sdílený limit).
 const GEMINI = (Deno.env.get("GEMINI_VINTED_KEY") || Deno.env.get("GEMINI_API_KEY"))!;
 const KOD = Deno.env.get("VINTED_KOD")!;
-const MODELY = ["gemini-3.8-flash", "gemini-3.1-flash-lite"];
+// rychlý model první: 3.8-flash opakovaně neodpověděl ani za 40 s
+const MODELY = ["gemini-3.1-flash-lite", "gemini-3.8-flash"];
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "content-type, x-kod",
@@ -31,12 +32,11 @@ Deno.serve(async (req) => {
     generationConfig: { responseMimeType: "application/json" },
   });
   let chyba = "";
-  // analýza fotky: rychlý model první, v obchodě se nečeká
-  for (const m of rezim === "analyza" ? [...MODELY].reverse() : MODELY) {
+  for (const m of MODELY) {
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
         method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI }, body: telo,
-        signal: AbortSignal.timeout(rezim === "analyza" ? 20_000 : 40_000),
+        signal: AbortSignal.timeout(30_000),
       });
       if (!r.ok) throw new Error(`${m} ${r.status}: ${(await r.text()).slice(0, 200)}`);
       const j = await r.json();
