@@ -28,5 +28,8 @@ const auk = (p) => `<script type="application/ld+json" id="jsonld-LISTING">${JSO
 const a1 = aukro(auk([500, 1, 90].map((price) => ({ name: 'x', url: 'https://aukro.cz/x', offers: { price, priceCurrency: 'CZK' } }))));
 assert.deepEqual(levne(a1).map((p) => p.cena), [90, 500]);
 assert.deepEqual(aukro('<html></html>'), []);
+assert.equal(aukro(auk([]).replace('"mainEntity"', '"result"')).length, 0);
+const hledani = `<script type="application/ld+json" id="jsonld-LISTING">${JSON.stringify({ result: { itemListElement: [{ name: 'g', url: 'https://aukro.cz/g', offers: { price: 700, priceCurrency: 'CZK' } }] } })}</script>`;
+assert.equal(aukro(hledani)[0].cena, 700);
 assert.equal(zpracuj('vec', '{"nazev":"Gauč"}').hledani, 'Gauč');
 console.log('ok');

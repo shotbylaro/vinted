@@ -59,7 +59,8 @@ export function inzeraty(html, { znacka = '', model = '', velikost = '' } = {}) 
 export function aukro(html) {
   try {
     const j = JSON.parse(String(html).match(/<script type="application\/ld\+json" id="jsonld-LISTING">(.*?)<\/script>/s)[1]);
-    return j.mainEntity.itemListElement.map((x) => ({
+    // kategorie mají mainEntity, víceslovné hledání result
+    return (j.mainEntity ?? j.result).itemListElement.map((x) => ({
       nazev: text(x.name), cena: x.offers?.priceCurrency === 'CZK' ? castka(Number(x.offers.price)) : null,
       url: String(x.url), foto: typeof x.image === 'string' ? x.image : '', web: 'Aukro',
     })).filter((p) => p.cena !== null && p.url.startsWith('https://aukro.cz/'));
