@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Vinted checker</title>
 <style>
   :root { --bg:#0f1115; --card:#1a1d24; --line:#2a2f3a; --txt:#eef0f4; --dim:#9aa3b2; --ok:#2ecc71; --mid:#f5b83d; --bad:#ff5a5f; --acc:#09b1ba; }
@@ -23,16 +25,25 @@
   td { padding:6px 0; border-bottom:1px solid var(--line); } td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
   .note { color:var(--dim); font-size:13px; margin-top:10px; }
   h2 { font-size:16px; margin:28px 0 8px; }
+  label.foto { display:block; margin-top:8px; padding:14px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--txt); font-size:16px; font-weight:600; text-align:center; }
+  label.foto.hlavni { background:var(--acc); color:#04181a; border:0; font-size:17px; font-weight:700; }
+  label.foto input { position:absolute; opacity:0; width:1px; height:1px; }
+  a { color:var(--acc); }
+  #odkazy a { display:block; padding:10px 0; }
   .item { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px; display:flex; justify-content:space-between; gap:8px; font-size:14px; }
   .item b { display:block; font-size:15px; }
 </style>
 </head>
 <body>
 <h1>Vinted checker</h1>
-<p class="sub">Vyplatí se to koupit v sekáči a prodat? Srovnatelné ceny vlož z Vintedu, nebo je nech dohledat Claudovi podle názvu či fotky.</p>
+<p class="sub">Vyfoť kousek, otevři hledání na Vintedu, udělej screenshot a nahraj ho. Foť jen oblečení, ne lidi.</p>
+
+<label class="foto hlavni">Vyfotit kousek<input id="fotka" type="file" accept="image/*" capture="environment"></label>
+<p class="note" id="stavAI" role="status"></p>
 
 <label for="nazev">Název (značka, kousek)</label>
 <input id="nazev" placeholder="např. Carhartt bunda Detroit M">
+<div id="odkazy"></div>
 
 <div class="row">
   <div><label for="nakup">Nákup v sekáči (Kč)</label><input id="nakup" inputmode="decimal" placeholder="150"></div>
@@ -45,8 +56,16 @@
   <div><label for="poplatek">Poplatek prodejce (%)</label><input id="poplatek" inputmode="decimal" value="0"></div>
 </div>
 
+<label class="foto">Nahrát screenshot z Vintedu<input id="shotVinted" type="file" accept="image/*" multiple></label>
+<div id="nalezene"></div>
+
 <label for="ceny">Srovnatelné prodané/nabízené ceny (Kč, oddělené čárkou, mezerou nebo řádkem)</label>
 <textarea id="ceny" placeholder="450, 520, 480&#10;610&#10;390"></textarea>
+
+<label for="nova">Cena nového (Kč)</label>
+<input id="nova" inputmode="decimal" placeholder="nenalezeno">
+<p class="note" id="novaZdroj"></p>
+<label class="foto">Nahrát screenshot ceny nového<input id="shotNova" type="file" accept="image/*" multiple></label>
 
 <button id="spocitat">Vyhodnotit</button>
 
@@ -72,6 +91,7 @@ function vyhodnot() {
   const popl = (cis($("poplatek").value) || 0) / 100;
   const koef = parseFloat($("stav").value);
   const ceny = ($("ceny").value.match(/\d+(?:[.,]\d+)?/g) || []).map(cis).filter(x => x > 0);
+  const nova = cis($("nova").value);
   const box = $("vysledek"); box.style.display = "block";
   if (!(nakup >= 0) || ceny.length < 3) {
     box.innerHTML = '<p class="verdikt mid">Chybí údaje</p><p class="note">Zadej nákupní cenu a aspoň 3 srovnatelné ceny, jinak je odhad nespolehlivý.</p>';
@@ -94,6 +114,7 @@ function vyhodnot() {
       <tr><td>Medián srovnatelných</td><td>${kc(med)}</td></tr>
       <tr><td>Průměr bez extrémů</td><td>${kc(prum)}</td></tr>
       <tr><td>Rozpětí</td><td>${kc(Math.min(...ceny))} až ${kc(Math.max(...ceny))}</td></tr>
+      <tr><td>Cena nového</td><td>${nova > 0 ? kc(nova) : "nenalezena"}</td></tr>
       <tr><td>Odhad prodejní ceny</td><td>${kc(odhad)}</td></tr>
       <tr><td>Náklady (nákup + poštovné)</td><td>${kc(nakup + posta)}</td></tr>
       <tr><td><b>Zisk</b></td><td class="${v}"><b>${kc(zisk)} (${Math.round(marze)} %)</b></td></tr>
@@ -108,6 +129,81 @@ function vykresli() {
   const d = nacti();
   $("seznam").innerHTML = d.length ? d.map(x => `<div class="item"><span><b>${x.nazev.replace(/</g, "&lt;")}</b>${x.kdy}, nákup ${kc(x.nakup)}</span><span class="${x.v}">${x.t}<br>${kc(x.zisk)}</span></div>`).join("") : '<p class="note">Zatím nic.</p>';
 }
+
+const API = "https://jjlqudkxwqvuhitiqicr.supabase.co/functions/v1/vinted";
+const KOD = "vinted-checker-kod", ROZDELANE = "vinted-checker-rozdelane";
+const POLE = ["nazev", "nakup", "postovne", "stav", "poplatek", "ceny", "nova"];
+const cisty = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+let hledani = "";   // dotaz od AI, platí dokud Roman nepřepíše název
+
+// iPhone appku po odskoku na Vinted může načíst znovu, proto se rozdělaný kousek ukládá
+function uloz() {
+  localStorage.setItem(ROZDELANE, JSON.stringify({ hledani, ...Object.fromEntries(POLE.map(id => [id, $(id).value])) }));
+}
+function odkazy() {
+  const q = encodeURIComponent(hledani || $("nazev").value.trim());
+  $("odkazy").innerHTML = q ? `<a href="https://www.vinted.cz/catalog?search_text=${q}" target="_blank" rel="noopener">Hledat na Vintedu ↗</a>
+    <a href="https://www.google.com/search?udm=28&q=${q}" target="_blank" rel="noopener">Cena nového na Google ↗</a>` : "";
+}
+
+async function zmensi(soubor, max) {
+  const img = new Image(); img.src = URL.createObjectURL(soubor); await img.decode();
+  const k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = img.width * k; c.height = img.height * k;
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(img.src);
+  return c.toDataURL("image/jpeg", 0.85).split(",")[1];
+}
+
+async function ai(rezim, soubory, max) {
+  let kod = localStorage.getItem(KOD);
+  if (!kod) { kod = (prompt("Přístupový kód (jen poprvé)") || "").trim(); if (!kod) throw new Error("Bez kódu to nejde."); localStorage.setItem(KOD, kod); }
+  const obrazky = await Promise.all([...soubory].slice(0, 5).map(f => zmensi(f, max)));
+  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", "x-kod": kod }, body: JSON.stringify({ rezim, obrazky }) })
+    .catch(() => { throw new Error("Nejde se připojit."); });
+  if (r.status === 401) localStorage.removeItem(KOD);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.chyba || "Chyba " + r.status);
+  return j;
+}
+
+function priVyberu(id, rezim, max, hotovo) {
+  $(id).onchange = async e => {
+    const soubory = [...e.target.files]; e.target.value = "";
+    if (!soubory.length) return;
+    $("stavAI").textContent = "Čtu obrázek…";
+    try { $("stavAI").textContent = hotovo(await ai(rezim, soubory, max)); uloz(); }
+    catch (err) { $("stavAI").textContent = err.message; }
+    $("stavAI").scrollIntoView({ block: "nearest" });
+  };
+}
+
+priVyberu("fotka", "kousek", 1024, j => {
+  if (!j.nazev) return "Kousek se nepodařilo poznat, napiš název ručně.";
+  POLE.filter(id => ["nakup", "ceny", "nova"].includes(id)).forEach(id => $(id).value = "");   // nový kousek
+  $("nalezene").innerHTML = $("novaZdroj").textContent = ""; $("vysledek").style.display = "none";
+  $("nazev").value = j.nazev; hledani = j.hledani; odkazy();
+  return `Odhad AI, zkontroluj: ${j.popis || j.nazev}`;
+});
+priVyberu("shotVinted", "ceny", 1800, j => {
+  if (!j.polozky.length) return "Na screenshotu jsem nenašel žádné ceny v Kč.";
+  $("ceny").value = [$("ceny").value.trim(), j.polozky.map(p => p.cena).join(", ")].filter(Boolean).join(", ");
+  $("nalezene").innerHTML = "<table>" + j.polozky.map(p => `<tr><td>${cisty(p.nazev)}</td><td>${kc(p.cena)}</td></tr>`).join("") + "</table>";
+  return `Přečteno ${j.polozky.length} cen. Smaž v poli ty, co nejsou stejný kousek.`;
+});
+priVyberu("shotNova", "ceny", 1800, j => {
+  if (!j.polozky.length) return "Cenu nového jsem na screenshotu nenašel.";
+  const p = [...j.polozky].sort((a, b) => a.cena - b.cena)[j.polozky.length >> 1];
+  $("nova").value = p.cena;
+  $("novaZdroj").textContent = `Ze screenshotu: ${p.nazev || "bez názvu"} (prostřední z ${j.polozky.length} cen). Zkontroluj, že je to stejný kousek.`;
+  return "Cena nového doplněna.";
+});
+
+$("nazev").oninput = () => { hledani = ""; odkazy(); };
+document.addEventListener("input", uloz);
+const r = JSON.parse(localStorage.getItem(ROZDELANE) || "{}");
+POLE.forEach(id => { if (r[id] !== undefined) $(id).value = r[id]; });
+hledani = r.hledani || ""; odkazy();
 
 $("spocitat").onclick = vyhodnot;
 $("smazat").onclick = () => { if (confirm("Smazat všechny uložené položky?")) { localStorage.removeItem(KLIC); vykresli(); } };
