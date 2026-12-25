@@ -4,8 +4,8 @@ import { aukro, inzeraty, levne, obrazekOk, zpracuj } from "./logika.js";
 // Vlastní klíč, pokud je; jinak klíč školního bota (stejný Supabase projekt, sdílený limit).
 const GEMINI = (Deno.env.get("GEMINI_VINTED_KEY") || Deno.env.get("GEMINI_API_KEY"))!;
 const KOD = Deno.env.get("VINTED_KOD")!;
-// rychlé modely první, limity mají každý zvlášť; 3.8-flash opakovaně neodpověděl ani za 40 s, proto až poslední
-const MODELY = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.8-flash"];
+// Rychlé modely, zkouší se po sobě (přetížený 503 nebo limit 429 má každý zvlášť). 3.7 a 3.8-flash neodpovídaly ani za 45 s.
+const MODELY = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"];
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "content-type, x-kod",
