@@ -312,17 +312,20 @@ async function porovnej(moje) {
     const vybrane = new Set(S.vyber.map(i => seznam[i]));
     (j.shody || []).forEach(x => { const p = kandidati[x.i]; if (p) p.shoda = x.shoda; });
     const stejne = seznam.filter(p => p.web === "Vinted" && p.shoda === "stejny").length;
-    seznam.forEach(p => { if (p.shoda === "jiny" || (stejne >= 3 && p.web === "Vinted" && p.shoda !== "stejny")) vybrane.delete(p); });
+    const pryc = seznam.filter(p => p.shoda === "jiny" || (stejne >= 3 && p.web === "Vinted" && p.shoda !== "stejny"));
+    // nikdy nevyřaď tolik, aby nezbylo z čeho počítat (AI se mohla splést u všech)
+    const zbyde = [...vybrane].filter(p => !pryc.includes(p)).length >= 3;
+    if (zbyde) pryc.forEach(p => vybrane.delete(p));
     const poradi = { stejny: 0, podobny: 1, jiny: 2 };
     S.prodej = [...seznam].sort((a, b) => (poradi[a.shoda] ?? 1) - (poradi[b.shoda] ?? 1));
     S.vyber = S.prodej.map((p, i) => vybrane.has(p) ? i : -1).filter(i => i >= 0);
     prodejRender(); vyhodnot(); uloz();
-    stavText(stejne >= 3 ? `Našel jsem ${stejne}× ten samý kousek, počítám jen z nich.`
+    stavText(!zbyde ? "Fotky inzerátů se moc liší od tvé. Zkontroluj, co sedí." : stejne >= 3 ? `Našel jsem ${stejne}× ten samý kousek, počítám jen z nich.`
       : stejne ? `Ten samý kousek: ${stejne}×. Na výpočet je to málo, počítám i z podobných.`
       : "Přesně tentýž jsem nenašel, počítám z podobných.");
   } catch (err) {
     console.warn(err);
-    if (moje === beh) stavText("Fotky se porovnat nepodařilo, vyřaď nesedící ručně.");
+    if (moje === beh) { stavText("Fotky se porovnat nepodařilo, vyřaď nesedící ručně."); $("opakovat").hidden = false; }
   }
 }
 
