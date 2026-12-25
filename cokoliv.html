@@ -64,8 +64,8 @@ let nabidky = [], beh = 0;
 async function volej(telo) {
   let kod = localStorage.getItem(KOD);
   if (!kod) { kod = (prompt("Přístupový kód (jen poprvé)") || "").trim(); if (!kod) throw new Error("Bez kódu to nejde."); localStorage.setItem(KOD, kod); }
-  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", "x-kod": kod }, body: JSON.stringify(telo) })
-    .catch(() => { throw new Error("Nejde se připojit."); });
+  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", "x-kod": kod }, body: JSON.stringify(telo), signal: AbortSignal.timeout(75000) })
+    .catch(e => { throw new Error(e.name === "TimeoutError" ? "Trvá to moc dlouho, zkus to znovu." : "Nejde se připojit."); });
   if (r.status === 401) localStorage.removeItem(KOD);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.chyba || "Chyba " + r.status);

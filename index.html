@@ -113,6 +113,15 @@
 <p class="status" id="stavAI" role="status" aria-live="polite"></p>
 <button type="button" class="btn-mal ye" id="opakovat" style="width:100%" hidden>Zkusit znovu se stejnou fotkou</button>
 
+<section class="karta verdikt-karta">
+  <label for="nakup">Cena v sekáči (Kč)</label>
+  <input id="nakup" inputmode="decimal" placeholder="např. 70">
+  <p id="strop" class="strop" role="status" aria-live="polite"></p>
+  <div id="razitko" class="razitko neutral">Vyfoť kousek</div>
+  <div id="vypocet"></div>
+  <button id="ulozit" class="btn-plny" disabled>Uložit do historie</button>
+</section>
+
 <section class="karta">
   <b>Kousek</b>
   <div class="thumb" id="thumb" hidden><img id="nahled" alt=""></div>
@@ -125,15 +134,6 @@
     <div class="rada-tl"><label class="btn-mal ye">+ Další fotka<input id="cedulka" class="hid" type="file" accept="image/*" capture="environment"></label><button type="button" class="btn-mal" id="znovu">Hledat ceny znovu</button></div>
   </div>
   <div class="odkazy" id="odkazy"></div>
-</section>
-
-<section class="karta verdikt-karta">
-  <label for="nakup">Cena v sekáči (Kč)</label>
-  <input id="nakup" inputmode="decimal" placeholder="např. 70">
-  <p id="strop" class="strop" role="status" aria-live="polite"></p>
-  <div id="razitko" class="razitko neutral">Vyfoť kousek</div>
-  <div id="vypocet"></div>
-  <button id="ulozit" class="btn-plny" disabled>Uložit do historie</button>
 </section>
 
 <section class="karta">
@@ -351,14 +351,14 @@ async function analyzuj(novy) {
     $("stav").value = "1";
     nastavProdej([], [], true); chipy(); odkazy(); novaKarta(); vyhodnot(); uloz();
   }
-  stavText("Čtu fotky a hledám na Vintedu…"); $("thumb").classList.add("skenuje"); $("opakovat").hidden = true;
+  stavText("Čtu fotky a hledám na Vintedu…"); $("thumb").classList.add("skenuje"); $("opakovat").hidden = true; vyhodnot();
   try {
     const j = await ai("analyza", [S.kousek, ...S.dalsi], 1024);
     if (moje !== beh) return;
     aplikuj(j, novy);
   }
   catch (err) { if (moje === beh) { stavText(err.message); $("opakovat").hidden = false; } return; }
-  finally { if (moje === beh) $("thumb").classList.remove("skenuje"); }
+  finally { if (moje === beh) { $("thumb").classList.remove("skenuje"); vyhodnot(); } }
   await porovnej(moje);
 }
 $("opakovat").onclick = () => analyzuj(false);
@@ -456,8 +456,9 @@ function vyhodnot() {
   const max = o ? maxNakup(o.odhad, o.posta, o.popl) : null;
   $("strop").textContent = max == null ? "" : max > 0 ? `Koupit, když stojí nejvýš ${kc(max)}` : "Nevyplatí se za žádnou cenu";
   if (!r) {
-    raz.className = "razitko neutral"; raz.textContent = o ? "Zadej cenu" : "Málo cen"; posledniT = "";
-    vyp.replaceChildren(el("p", "note", o ? "Napiš, kolik stojí v sekáči." : "Potřebuju aspoň 3 srovnatelné ceny: vyfoť kousek, ťukni na inzeráty níž, nebo přidej screenshot."));
+    raz.className = "razitko neutral"; posledniT = "";
+    raz.textContent = o ? "Zadej cenu" : $("thumb").classList.contains("skenuje") ? "Hledám…" : S.prodej.length ? "Málo cen" : "Vyfoť kousek";
+    vyp.replaceChildren(el("p", "note", o ? "Napiš, kolik stojí v sekáči." : S.prodej.length ? "Potřebuju aspoň 3 srovnatelné ceny: ťukni na inzeráty níž, nebo přidej screenshot." : "Ukážu, za kolik se prodává a do jaké ceny se vyplatí koupit."));
     return;
   }
   if (r.t !== posledniT) {
