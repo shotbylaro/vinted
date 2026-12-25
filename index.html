@@ -191,6 +191,8 @@ function median(a) { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; 
 
 const S = { kousek: null, dalsi: [], hledani: "", prodej: [], vyber: [] };
 let beh = 0;   // odpověď na starší fotku nebo dotaz se zahodí
+let porovnavam = 0;    // číslo běhu, u kterého se ještě porovnávají fotky
+let opakuj = null;     // co má udělat „Zkusit znovu“
 let posledni = {};     // poslední odpověď AI (značka, chipy, nova)
 let nahledURL = null, posledniT = "";
 
@@ -304,6 +306,7 @@ function nastavProdej(nove, aukro, novy) {
 async function porovnej(moje) {
   const seznam = S.prodej, kandidati = [...seznam.filter(p => p.web === "Vinted" && p.foto).slice(0, 10), ...seznam.filter(p => p.web === "Aukro" && p.foto).slice(0, 2)];
   if (!S.kousek || !kandidati.length) return;
+  porovnavam = moje; $("opakovat").hidden = true; vyhodnot();
   stavText(`Porovnávám fotky ${kandidati.length} inzerátů s tvou…`);
   try {
     const obrazky = await Promise.all([S.kousek, ...S.dalsi].slice(0, 2).map(f => zmensi(f, 768)));
@@ -319,13 +322,16 @@ async function porovnej(moje) {
     const poradi = { stejny: 0, podobny: 1, jiny: 2 };
     S.prodej = [...seznam].sort((a, b) => (poradi[a.shoda] ?? 1) - (poradi[b.shoda] ?? 1));
     S.vyber = S.prodej.map((p, i) => vybrane.has(p) ? i : -1).filter(i => i >= 0);
-    prodejRender(); vyhodnot(); uloz();
+    porovnavam = 0; prodejRender(); vyhodnot(); uloz();
     stavText(!zbyde ? "Fotky inzerátů se moc liší od tvé. Zkontroluj, co sedí." : stejne >= 3 ? `Našel jsem ${stejne}× ten samý kousek, počítám jen z nich.`
       : stejne ? `Ten samý kousek: ${stejne}×. Na výpočet je to málo, počítám i z podobných.`
       : "Přesně tentýž jsem nenašel, počítám z podobných.");
   } catch (err) {
     console.warn(err);
-    if (moje === beh) { stavText("Fotky se porovnat nepodařilo, vyřaď nesedící ručně."); $("opakovat").hidden = false; }
+    if (moje !== beh) return;
+    porovnavam = 0; vyhodnot();
+    opakuj = () => porovnej(beh);   // jen porovnání, ať se nemařou úpravy ani limit
+    stavText("Fotky se porovnat nepodařilo, vyřaď nesedící ručně."); $("opakovat").hidden = false;
   }
 }
 
@@ -349,8 +355,9 @@ function aplikuj(j, novy) {
 async function analyzuj(novy) {
   const moje = ++beh;
   if (novy) {   // nic z minulého kousku nesmí zůstat, ani když se čtení nepovede
+    if ($("nazev").value || S.prodej.length) $("nakup").value = "";   // cena po minulém kousku; napsaná před prvním focením zůstane
     posledni = {}; S.hledani = "";
-    ["nazev", "ceny", "nova", "nakup"].forEach(id => $(id).value = "");
+    ["nazev", "ceny", "nova"].forEach(id => $(id).value = "");
     $("stav").value = "1";
     nastavProdej([], [], true); chipy(); odkazy(); novaKarta(); vyhodnot(); uloz();
   }
@@ -360,11 +367,11 @@ async function analyzuj(novy) {
     if (moje !== beh) return;
     aplikuj(j, novy);
   }
-  catch (err) { if (moje === beh) { stavText(err.message); $("opakovat").hidden = false; } return; }
+  catch (err) { if (moje === beh) { stavText(err.message); opakuj = () => analyzuj(false); $("opakovat").hidden = false; } return; }
   finally { if (moje === beh) { $("thumb").classList.remove("skenuje"); vyhodnot(); } }
   await porovnej(moje);
 }
-$("opakovat").onclick = () => analyzuj(false);
+$("opakovat").onclick = () => opakuj?.();
 
 // Po opravě názvu: jen nové hledání, bez AI
 $("znovu").onclick = async () => {
@@ -457,7 +464,7 @@ function vyhodnot() {
   const r = spocti(), o = r || odhadni(), raz = $("razitko"), vyp = $("vypocet");
   $("ulozit").disabled = !r;
   const max = o ? maxNakup(o.odhad, o.posta, o.popl) : null;
-  $("strop").textContent = max == null ? "" : max > 0 ? `Koupit, když stojí nejvýš ${kc(max)}` : "Nevyplatí se za žádnou cenu";
+  $("strop").textContent = max == null ? "" : max > 0 ? `${porovnavam === beh ? "Zatím: koupit" : "Koupit"}, když stojí nejvýš ${kc(max)}` : "Nevyplatí se za žádnou cenu";
   if (!r) {
     raz.className = "razitko neutral"; posledniT = "";
     raz.textContent = o ? "Zadej cenu" : $("thumb").classList.contains("skenuje") ? "Hledám…" : S.prodej.length ? "Málo cen" : "Vyfoť kousek";
