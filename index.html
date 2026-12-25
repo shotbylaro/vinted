@@ -67,6 +67,7 @@
   .badge { font-size:12px; font-weight:700; border-radius:999px; padding:2px 9px; }
   .badge.stejny { background:var(--ok); color:#fff; }
   .badge.podobny { background:var(--ye); color:var(--tx); }
+  .badge.jiny { background:var(--ln); color:var(--dim); }
   .kus-link { font-size:13px; color:var(--or-d); font-weight:700; }
   .t-ok { color:var(--ok); } .t-mid { color:var(--mid); } .t-bad { color:var(--bad); }
   .verdikt-karta { text-align:center; }
@@ -77,6 +78,9 @@
   .razitko.neutral { color:var(--dim); background:var(--cr); font-size:24px; animation:none; transform:none; }
   @keyframes stamp { from { transform:rotate(-6deg) scale(2.2); opacity:0; } to { transform:rotate(-6deg) scale(1); opacity:1; } }
   #vypocet { text-align:left; }
+  .strop { font-size:22px; font-weight:900; margin:12px 0 4px; }
+  .strop:empty { display:none; }
+  .strop + .razitko { margin-top:28px; }
   .radek { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px solid var(--ln); font-size:15px; }
   .radek b { text-align:right; font-variant-numeric:tabular-nums; }
   .note { color:var(--dim); font-size:13px; margin:8px 0; }
@@ -107,6 +111,7 @@
   <label class="btn-mal">Z galerie<input id="galerie" class="hid" type="file" accept="image/*"></label>
 </div>
 <p class="status" id="stavAI" role="status" aria-live="polite"></p>
+<button type="button" class="btn-mal ye" id="opakovat" style="width:100%" hidden>Zkusit znovu se stejnou fotkou</button>
 
 <section class="karta">
   <b>Kousek</b>
@@ -122,8 +127,17 @@
   <div class="odkazy" id="odkazy"></div>
 </section>
 
+<section class="karta verdikt-karta">
+  <label for="nakup">Cena v sekáči (Kč)</label>
+  <input id="nakup" inputmode="decimal" placeholder="např. 70">
+  <p id="strop" class="strop" role="status" aria-live="polite"></p>
+  <div id="razitko" class="razitko neutral">Vyfoť kousek</div>
+  <div id="vypocet"></div>
+  <button id="ulozit" class="btn-plny" disabled>Uložit do historie</button>
+</section>
+
 <section class="karta">
-  <h2><span>Ceny z Vintedu</span><span id="pocet" class="note"></span></h2>
+  <h2><span>Za kolik se prodává</span><span id="pocet" class="note"></span></h2>
   <div id="krok2Nic">
     <p class="note">Po vyfocení se tu ukážou podobné kousky z Vintedu. Když nic nenajde, otevři hledání a nahraj screenshot.</p>
     <div id="hledejVinted"></div>
@@ -139,30 +153,20 @@
 </section>
 
 <section class="karta">
-  <h2><span>Nákup</span></h2>
-  <div class="rada">
-    <div><label for="nakup">Cena v sekáči (Kč)</label><input id="nakup" inputmode="decimal" placeholder="150"></div>
-    <div><label for="postovne">Poštovné (Kč)</label><input id="postovne" inputmode="decimal" value="69"></div>
-  </div>
-  <div class="rada">
-    <div><label for="stav">Stav kousku</label>
-      <select id="stav"><option value="1.05">Nové s visačkou</option><option value="1" selected>Velmi dobrý</option><option value="0.88">Dobrý</option><option value="0.7">Se známkami nošení</option></select></div>
-    <div><label for="poplatek">Poplatek prodejce (%)</label><input id="poplatek" inputmode="decimal" value="0"></div>
-  </div>
   <details>
-    <summary>Ručně a další screenshoty</summary>
+    <summary>Poštovné, stav, ruční ceny</summary>
+    <div class="rada">
+      <div><label for="postovne">Poštovné (Kč)</label><input id="postovne" inputmode="decimal" value="69"></div>
+      <div><label for="poplatek">Poplatek prodejce (%)</label><input id="poplatek" inputmode="decimal" value="0"></div>
+    </div>
+    <label for="stav">Stav kousku</label>
+    <select id="stav"><option value="1.05">Nové s visačkou</option><option value="1" selected>Velmi dobrý</option><option value="0.88">Dobrý</option><option value="0.7">Se známkami nošení</option></select>
     <label for="nova">Cena nového (Kč)</label>
     <input id="nova" inputmode="decimal" placeholder="nenalezeno">
     <label class="btn-mal" style="margin-top:8px">Screenshot ceny nového<input id="shotNova" class="hid" type="file" accept="image/*" multiple></label>
     <label for="ceny">Srovnatelné ceny (Kč, oddělené čárkou nebo řádkem)</label>
     <textarea id="ceny" placeholder="450, 520, 480&#10;610&#10;390"></textarea>
   </details>
-</section>
-
-<section class="karta verdikt-karta">
-  <div id="razitko" class="razitko neutral">Doplň údaje</div>
-  <div id="vypocet"></div>
-  <button id="ulozit" class="btn-plny" disabled>Uložit do historie</button>
 </section>
 
 <h2 style="margin-top:28px">Uložené</h2>
@@ -180,6 +184,7 @@ const KLIC = "vinted-checker-v1", KOD = "vinted-checker-kod", ROZDELANE = "vinte
 const API = "https://jjlqudkxwqvuhitiqicr.supabase.co/functions/v1/vinted";
 const POLE = ["nazev", "nakup", "postovne", "stav", "poplatek", "ceny", "nova"];
 const STAV_KOEF = { nove: "1.05", velmi_dobry: "1", dobry: "0.88", nosene: "0.7" };
+const SHODA = { stejny: "stejný", podobny: "podobný", jiny: "jiný" };
 const STAV_NAZEV = { nove: "Nové", velmi_dobry: "Velmi dobrý", dobry: "Dobrý", nosene: "Nošené" };
 const nacti = () => JSON.parse(localStorage.getItem(KLIC) || "[]");
 function median(a) { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
@@ -208,8 +213,8 @@ async function ai(rezim, soubory, max) {
 async function volej(telo) {
   let kod = localStorage.getItem(KOD);
   if (!kod) { kod = (prompt("Přístupový kód (jen poprvé)") || "").trim(); if (!kod) throw new Error("Bez kódu to nejde."); localStorage.setItem(KOD, kod); }
-  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", "x-kod": kod }, body: JSON.stringify(telo) })
-    .catch(() => { throw new Error("Nejde se připojit."); });
+  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", "x-kod": kod }, body: JSON.stringify(telo), signal: AbortSignal.timeout(75000) })
+    .catch(e => { throw new Error(e.name === "TimeoutError" ? "Trvá to moc dlouho, zkus to znovu." : "Nejde se připojit."); });
   if (r.status === 401) localStorage.removeItem(KOD);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.chyba || "Chyba " + r.status);
@@ -254,7 +259,7 @@ function novaKarta() {
   if (n.zdroj) box.append(el("p", "note", n.zdroj));
   const u = bezpecnaUrl(n.url);
   if (u) box.append(odkaz(u, "Zdroj ceny"));
-  box.append(el("p", "note", "Jen orientační. Opravit ji můžeš dole v „Ručně“."));
+  box.append(el("p", "note", "Jen orientační. Opravit ji můžeš dole v „Poštovné, stav, ruční ceny“."));
 }
 
 function prepni(i) { S.vyber = S.vyber.includes(i) ? S.vyber.filter(x => x !== i) : [...S.vyber, i]; prodejRender(); vyhodnot(); uloz(); }
@@ -272,10 +277,10 @@ function prodejRender() {
     else karta.append(el("div", "kus-foto-prazdne", "bez foto"));
     const info = el("div", "kus-info");
     info.append(el("p", "kus-n", p.nazev || "bez názvu"));
-    info.append(el("p", "kus-m", [p.velikost, p.stav, p.web].filter(Boolean).join(" · ")));
+    info.append(el("p", "kus-m", [p.velikost, p.stav, p.web === "Aukro" ? "Aukro (může to být jen příhoz)" : p.web].filter(Boolean).join(" · ")));
     const radek = el("div", "kus-radek");
     radek.append(el("strong", "kus-c", cenaOk(p.cena) ? kc(p.cena) : "?"),
-                 el("span", "badge " + (p.shoda === "stejny" ? "stejny" : "podobny"), p.shoda === "stejny" ? "stejný" : "podobný"));
+                 el("span", "badge " + (SHODA[p.shoda] ? p.shoda : "podobny"), SHODA[p.shoda] || "podobný"));
     info.append(radek);
     const ul = bezpecnaUrl(p.url);
     if (ul) { const a = el("a", "kus-link", "Otevřít ↗"); a.href = ul; a.target = "_blank"; a.rel = "noopener noreferrer"; a.onclick = e => e.stopPropagation(); info.append(a); }
@@ -286,12 +291,39 @@ function prodejRender() {
   });
 }
 
-// Nové výsledky z Vintedu nahradí staré, ceny ze screenshotu u stejného kousku zůstanou. Všechny předvybrané.
-function nastavProdej(nove, novy) {
+// Nové výsledky nahradí staré, ceny ze screenshotu u stejného kousku zůstanou. Aukro je předem odznačené (příhozy).
+function nastavProdej(nove, aukro, novy) {
   const vlastni = novy ? [] : S.prodej.filter(p => p.web === "screenshot");
-  S.prodej = [...(Array.isArray(nove) ? nove : []).filter(p => p && cenaOk(p.cena)), ...vlastni];
-  S.vyber = S.prodej.map((_, i) => i);
+  const platne = x => (Array.isArray(x) ? x : []).filter(p => p && cenaOk(p.cena));
+  S.prodej = [...platne(nove), ...platne(aukro).map(p => ({ ...p, shoda: "podobny" })), ...vlastni];
+  S.vyber = S.prodej.map((p, i) => p.web === "Aukro" ? -1 : i).filter(i => i >= 0);
   prodejRender();
+}
+
+// Druhý dotaz na AI: porovná fotky inzerátů s mou fotkou. Když se nepovede, ceny zůstanou, jak jsou.
+async function porovnej(moje) {
+  const seznam = S.prodej, kandidati = [...seznam.filter(p => p.web === "Vinted" && p.foto).slice(0, 10), ...seznam.filter(p => p.web === "Aukro" && p.foto).slice(0, 2)];
+  if (!S.kousek || !kandidati.length) return;
+  stavText(`Porovnávám fotky ${kandidati.length} inzerátů s tvou…`);
+  try {
+    const obrazky = await Promise.all([S.kousek, ...S.dalsi].slice(0, 2).map(f => zmensi(f, 768)));
+    const j = await volej({ rezim: "porovnej", obrazky, fotky: kandidati.map(p => p.foto) });
+    if (moje !== beh || seznam !== S.prodej) return;
+    const vybrane = new Set(S.vyber.map(i => seznam[i]));
+    (j.shody || []).forEach(x => { const p = kandidati[x.i]; if (p) p.shoda = x.shoda; });
+    const stejne = seznam.filter(p => p.web === "Vinted" && p.shoda === "stejny").length;
+    seznam.forEach(p => { if (p.shoda === "jiny" || (stejne >= 3 && p.web === "Vinted" && p.shoda !== "stejny")) vybrane.delete(p); });
+    const poradi = { stejny: 0, podobny: 1, jiny: 2 };
+    S.prodej = [...seznam].sort((a, b) => (poradi[a.shoda] ?? 1) - (poradi[b.shoda] ?? 1));
+    S.vyber = S.prodej.map((p, i) => vybrane.has(p) ? i : -1).filter(i => i >= 0);
+    prodejRender(); vyhodnot(); uloz();
+    stavText(stejne >= 3 ? `Našel jsem ${stejne}× ten samý kousek, počítám jen z nich.`
+      : stejne ? `Ten samý kousek: ${stejne}×. Na výpočet je to málo, počítám i z podobných.`
+      : "Přesně tentýž jsem nenašel, počítám z podobných.");
+  } catch (err) {
+    console.warn(err);
+    if (moje === beh) stavText("Fotky se porovnat nepodařilo, vyřaď nesedící ručně.");
+  }
 }
 
 const hlaska = j => j.poznamka || (j.prodej?.length ? `Podobné kousky na Vintedu: ${j.prodej.length}. Vyřaď ty, co nesedí.` : "Odhad AI, zkontroluj název.");
@@ -306,7 +338,7 @@ function aplikuj(j, novy) {
   const n = j.nova || {};
   if (cenaOk(n.cena)) $("nova").value = Math.round(n.cena);
   else if (novy) $("nova").value = "";
-  nastavProdej(j.prodej, novy);
+  nastavProdej(j.prodej, j.aukro, novy);
   chipy(); odkazy(); novaKarta(); vyhodnot(); uloz();
   stavText(hlaska(j));
 }
@@ -315,17 +347,21 @@ async function analyzuj(novy) {
   const moje = ++beh;
   if (novy) {   // nic z minulého kousku nesmí zůstat, ani když se čtení nepovede
     posledni = {}; S.hledani = "";
-    ["nazev", "ceny", "nova"].forEach(id => $(id).value = "");
-    nastavProdej([], true); chipy(); odkazy(); novaKarta(); vyhodnot(); uloz();
+    ["nazev", "ceny", "nova", "nakup"].forEach(id => $(id).value = "");
+    $("stav").value = "1";
+    nastavProdej([], [], true); chipy(); odkazy(); novaKarta(); vyhodnot(); uloz();
   }
-  stavText("Čtu fotky a hledám na Vintedu…"); $("thumb").classList.add("skenuje");
+  stavText("Čtu fotky a hledám na Vintedu…"); $("thumb").classList.add("skenuje"); $("opakovat").hidden = true;
   try {
     const j = await ai("analyza", [S.kousek, ...S.dalsi], 1024);
-    if (moje === beh) aplikuj(j, novy);
+    if (moje !== beh) return;
+    aplikuj(j, novy);
   }
-  catch (err) { if (moje === beh) stavText(err.message); }
+  catch (err) { if (moje === beh) { stavText(err.message); $("opakovat").hidden = false; } return; }
   finally { if (moje === beh) $("thumb").classList.remove("skenuje"); }
+  await porovnej(moje);
 }
+$("opakovat").onclick = () => analyzuj(false);
 
 // Po opravě názvu: jen nové hledání, bez AI
 $("znovu").onclick = async () => {
@@ -336,7 +372,8 @@ $("znovu").onclick = async () => {
   try {
     const j = await volej({ rezim: "hledej", dotaz, znacka: vNazvu(posledni.znacka), model: vNazvu(posledni.model), velikost: posledni.velikost || "" });
     if (moje !== beh) return;
-    nastavProdej(j.prodej, false); vyhodnot(); uloz(); stavText(hlaska(j));
+    nastavProdej(j.prodej, j.aukro, false); vyhodnot(); uloz(); stavText(hlaska(j));
+    await porovnej(moje);
   } catch (err) { if (moje === beh) stavText(err.message); }
 };
 
@@ -382,37 +419,45 @@ naVyber("shotNova", async f => {
 });
 
 // Verdikt: stejné vzorce jako dřív (medián, stav, 0,92, prahy)
-function spocti() {
-  const nakup = cis($("nakup").value), posta = cis($("postovne").value) || 0;
-  const popl = (cis($("poplatek").value) || 0) / 100, koef = parseFloat($("stav").value);
+const rozhodni = (zisk, marze) => zisk >= 100 && marze >= 40 ? ["ok", "Koupit"] : zisk >= 30 && marze >= 15 ? ["mid", "Hraniční"] : ["bad", "Nekupovat"];
+// Nejvyšší cena v sekáči, při které vyjde „Koupit“ (rozhodni() obrácené)
+const maxNakup = (odhad, posta, popl) => Math.floor(Math.min(odhad * (1 - popl) - posta - 100, odhad * (1 - popl) / 1.4 - posta) + 1e-9);
+
+function odhadni() {
+  const posta = cis($("postovne").value) || 0, popl = (cis($("poplatek").value) || 0) / 100;
   const ceny = [
     ...S.prodej.filter((_, i) => S.vyber.includes(i)).map(p => p.cena),
     ...($("ceny").value.match(/\d+(?:[.,]\d+)?/g) || []).map(cis)
   ].filter(cenaOk);
-  if (!(nakup >= 0) || ceny.length < 3) return null;
+  if (ceny.length < 3) return null;
   const med = median(ceny);
   const platne = ceny.filter(c => c >= med * 0.4 && c <= med * 2.5);
   const prum = platne.reduce((s, x) => s + x, 0) / platne.length;
-  const odhad = med * koef * 0.92;
-  const zisk = odhad * (1 - popl) - nakup - posta;
-  const marze = nakup + posta > 0 ? zisk / (nakup + posta) * 100 : 0;
-  let v, t;
-  if (zisk >= 100 && marze >= 40) { v = "ok"; t = "Koupit"; }
-  else if (zisk >= 30 && marze >= 15) { v = "mid"; t = "Hraniční"; }
-  else { v = "bad"; t = "Nekupovat"; }
-  const zHledani = S.prodej.some((p, i) => p.web === "Vinted" && S.vyber.includes(i));   // jen podobné kusy: nikdy „dobrá“
-  const jistota = ceny.length >= 8 && !zHledani ? "dobrá" : ceny.length >= 5 ? "střední" : "nízká (málo cen)";
-  return { nazev: $("nazev").value.trim() || "(bez názvu)", nakup, posta, nova: cis($("nova").value), ceny, med, prum, odhad, zisk, marze, v, t, jistota };
+  const odhad = med * parseFloat($("stav").value) * 0.92;
+  const jenPodobne = S.prodej.some((p, i) => p.web === "Vinted" && p.shoda !== "stejny" && S.vyber.includes(i));   // jen podobné kusy: nikdy „dobrá“
+  const jistota = ceny.length >= 8 && !jenPodobne ? "dobrá" : ceny.length >= 5 ? "střední" : "nízká (málo cen)";
+  return { ceny, med, prum, odhad, posta, popl, jistota };
+}
+
+function spocti() {
+  const nakup = cis($("nakup").value), o = odhadni();
+  if (!o || !(nakup >= 0)) return null;
+  const zisk = o.odhad * (1 - o.popl) - nakup - o.posta;
+  const marze = nakup + o.posta > 0 ? zisk / (nakup + o.posta) * 100 : 0;
+  const [v, t] = rozhodni(zisk + 1e-9, marze + 1e-9);
+  return { ...o, nazev: $("nazev").value.trim() || "(bez názvu)", nakup, nova: cis($("nova").value), zisk, marze, v, t };
 }
 
 function radek(k, v, cls) { const r = el("div", "radek"); r.append(el("span", null, k), el("b", cls ? "t-" + cls : null, v)); return r; }
 
 function vyhodnot() {
-  const r = spocti(), raz = $("razitko"), vyp = $("vypocet");
+  const r = spocti(), o = r || odhadni(), raz = $("razitko"), vyp = $("vypocet");
   $("ulozit").disabled = !r;
+  const max = o ? maxNakup(o.odhad, o.posta, o.popl) : null;
+  $("strop").textContent = max == null ? "" : max > 0 ? `Koupit, když stojí nejvýš ${kc(max)}` : "Nevyplatí se za žádnou cenu";
   if (!r) {
-    raz.className = "razitko neutral"; raz.textContent = "Doplň údaje"; posledniT = "";
-    vyp.replaceChildren(el("p", "note", "Potřebuju nákupní cenu a aspoň 3 srovnatelné ceny (vyfoť kousek, přidej screenshot z Vintedu nebo zadej ručně)."));
+    raz.className = "razitko neutral"; raz.textContent = o ? "Zadej cenu" : "Málo cen"; posledniT = "";
+    vyp.replaceChildren(el("p", "note", o ? "Napiš, kolik stojí v sekáči." : "Potřebuju aspoň 3 srovnatelné ceny: vyfoť kousek, ťukni na inzeráty níž, nebo přidej screenshot."));
     return;
   }
   if (r.t !== posledniT) {

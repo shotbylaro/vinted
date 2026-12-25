@@ -70,6 +70,14 @@ export function aukro(html) {
 // Od nejlevnějšího; pod 50 Kč jsou vyvolávací ceny a drobnosti, které by jen mátly.
 export const levne = (...seznamy) => seznamy.flatMap((s) => s.slice(0, 16)).filter((p) => p.cena >= 50).sort((a, b) => a.cena - b.cena);
 
+// Server stahuje jen náhledy z obrázkových serverů Vintedu a Aukra, nic jiného.
+export function obrazekOk(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && !u.port && !u.username && /^(images\d*\.vinted\.net|cdn\.aukro\.cz)$/.test(u.hostname);
+  } catch { return false; }
+}
+
 export function zpracuj(rezim, odpoved) {
   const j = JSON.parse(String(odpoved).replace(/^\s*```(?:json)?|```\s*$/g, ''));
   if (rezim === 'vec') {
@@ -87,6 +95,12 @@ export function zpracuj(rezim, odpoved) {
       prodej: [],     // doplní funkce hledáním na Vintedu
       poznamka: '',
     };
+  }
+  if (rezim === 'porovnani') {
+    const shody = (Array.isArray(j.shody) ? j.shody : [])
+      .filter((x) => Number.isInteger(x?.i) && x.i >= 0 && ['stejny', 'podobny', 'jiny'].includes(x.shoda))
+      .map((x) => ({ i: x.i, shoda: x.shoda }));
+    return { shody };
   }
   if (rezim === 'kousek') return { nazev: text(j.nazev), hledani: text(j.hledani) || text(j.nazev), popis: text(j.popis) };
   const polozky = (Array.isArray(j.polozky) ? j.polozky : [])

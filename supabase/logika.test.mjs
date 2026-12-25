@@ -1,5 +1,6 @@
 import assert from 'node:assert';
-import { aukro, inzeraty, levne, zpracuj } from './logika.js';
+import { readFileSync } from 'node:fs';
+import { aukro, inzeraty, levne, obrazekOk, zpracuj } from './logika.js';
 
 assert.deepEqual(zpracuj('ceny', '```json\n{"polozky":[{"nazev":"a","cena":450.4},{"nazev":"b","cena":null},{"cena":"300"},{"cena":-5}]}\n```'),
   { polozky: [{ nazev: 'a', cena: 450 }] });
@@ -32,4 +33,17 @@ assert.equal(aukro(auk([]).replace('"mainEntity"', '"result"')).length, 0);
 const hledani = `<script type="application/ld+json" id="jsonld-LISTING">${JSON.stringify({ result: { itemListElement: [{ name: 'g', url: 'https://aukro.cz/g', offers: { price: 700, priceCurrency: 'CZK' } }] } })}</script>`;
 assert.equal(aukro(hledani)[0].cena, 700);
 assert.equal(zpracuj('vec', '{"nazev":"Gauč"}').hledani, 'Gauč');
+assert.deepEqual(zpracuj('porovnani', '{"shody":[{"i":0,"shoda":"stejny"},{"i":"1","shoda":"stejny"},{"i":2,"shoda":"mozna"},{"i":-1,"shoda":"jiny"}]}'), { shody: [{ i: 0, shoda: 'stejny' }] });
+assert.ok(obrazekOk('https://images1.vinted.net/t/a.webp?s=1') && obrazekOk('https://cdn.aukro.cz/a.jpg'));
+for (const u of ['http://images1.vinted.net/a', 'https://images1.vinted.net.zly.cz/a', 'https://zly.cz/images1.vinted.net', 'https://a@images1.vinted.net/a', 'https://127.0.0.1/a', null])
+  assert.equal(obrazekOk(u), false, String(u));
+// „Koupit do X“ na stránce musí sedět s verdiktem: za X koupit, o korunu dráž už ne
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const [rozhodni, maxNakup] = new Function(html.match(/^const rozhodni = .*$/m)[0] + html.match(/^const maxNakup = .*$/m)[0] + 'return [rozhodni, maxNakup];')();
+for (let odhad = 200; odhad <= 5000; odhad += 7) for (const posta of [0, 69]) for (const popl of [0, 0.05]) {
+  const max = maxNakup(odhad, posta, popl);
+  const v = (n) => { const z = odhad * (1 - popl) - n - posta; return rozhodni(z + 1e-9, (n + posta > 0 ? (z / (n + posta)) * 100 : 0) + 1e-9)[0]; };
+  if (max > 0) assert.equal(v(max), 'ok', `${odhad} ${posta} ${popl}`);
+  if (max >= 0) assert.notEqual(v(max + 1), 'ok', `${odhad} ${posta} ${popl}`);
+}
 console.log('ok');
