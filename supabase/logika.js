@@ -108,3 +108,26 @@ export function zpracuj(rezim, odpoved) {
     .filter((p) => p.cena !== null).slice(0, 60);
   return { polozky };
 }
+
+// Závod s náskokem: spustí první; další přidá po `prodleva` ms nebo hned po chybě. Vrátí první úspěch a ostatní zruší.
+export function zavod(kdo, zkus, prodleva) {
+  return new Promise((ano, ne) => {
+    const stop = new AbortController(), chyby = [];
+    let dalsi = 0, casovac, hotovo = false;
+    const spust = () => {
+      clearTimeout(casovac);
+      if (hotovo || dalsi >= kdo.length) return;
+      const m = kdo[dalsi++];
+      if (dalsi < kdo.length) casovac = setTimeout(spust, prodleva);
+      zkus(m, stop.signal).then((v) => {
+        if (hotovo) return;
+        hotovo = true; clearTimeout(casovac); stop.abort(); ano(v);
+      }, (e) => {
+        if (hotovo) return;
+        console.error(String(e)); chyby.push(String(e));
+        if (chyby.length === kdo.length) { hotovo = true; ne(new Error(chyby.join(' | '))); } else spust();
+      });
+    };
+    spust();
+  });
+}

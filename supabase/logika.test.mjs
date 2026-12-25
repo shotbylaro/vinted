@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { aukro, inzeraty, levne, obrazekOk, zpracuj } from './logika.js';
+import { aukro, inzeraty, levne, obrazekOk, zavod, zpracuj } from './logika.js';
 
 assert.deepEqual(zpracuj('ceny', '```json\n{"polozky":[{"nazev":"a","cena":450.4},{"nazev":"b","cena":null},{"cena":"300"},{"cena":-5}]}\n```'),
   { polozky: [{ nazev: 'a', cena: 450 }] });
@@ -46,4 +46,14 @@ for (let odhad = 200; odhad <= 5000; odhad += 7) for (const posta of [0, 69]) fo
   if (max > 0) assert.equal(v(max), 'ok', `${odhad} ${posta} ${popl}`);
   if (max >= 0) assert.notEqual(v(max + 1), 'ok', `${odhad} ${posta} ${popl}`);
 }
+// závod modelů: pomalého předběhne další, chyba spustí další hned, po první odpovědi se ostatní zruší
+const po = (ms, v) => new Promise((r) => setTimeout(r, ms, v));
+const spustene = [];
+let zruseno;
+assert.equal(await zavod(['pomaly', 'rychly', 'treti'], (m, stop) => { spustene.push(m); zruseno = stop; return po(m === 'pomaly' ? 200 : 10, m); }, 30), 'rychly');
+assert.deepEqual([spustene, zruseno.aborted], [['pomaly', 'rychly'], true]);
+const t0 = Date.now();
+assert.equal(await zavod(['rozbity', 'dobry'], (m) => (m === 'rozbity' ? Promise.reject(new Error('503')) : po(5, m)), 5000), 'dobry');
+assert.ok(Date.now() - t0 < 1000);
+await assert.rejects(zavod(['a', 'b'], (m) => Promise.reject(new Error(m + ' 429')), 5000), /a 429 \| Error: b 429/);
 console.log('ok');

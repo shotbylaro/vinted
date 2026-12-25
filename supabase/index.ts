@@ -1,5 +1,5 @@
 // Vinted checker: fotka nebo screenshot -> Gemini -> JSON. Klíč zůstává na serveru.
-import { aukro, inzeraty, levne, obrazekOk, zpracuj } from "./logika.js";
+import { aukro, inzeraty, levne, obrazekOk, zavod, zpracuj } from "./logika.js";
 
 // Vlastní klíč, pokud je; jinak klíč školního bota (stejný Supabase projekt, sdílený limit).
 const GEMINI = (Deno.env.get("GEMINI_VINTED_KEY") || Deno.env.get("GEMINI_API_KEY"))!;
@@ -59,12 +59,11 @@ async function nabidky(dotaz: string) {
 type Cast = { text: string } | { inline_data: { mime_type: string; data: string } };
 const fotka = (data: string, mime_type = "image/jpeg"): Cast => ({ inline_data: { mime_type, data } });
 
-// Zkouší modely po sobě, dokud jeden nevrátí čitelný JSON.
+// Ptá se modelů; když první do 4 s neodpoví nebo selže, přidá se další a platí první čitelná odpověď.
 async function gemini(rezim: string, parts: Cast[]) {
   // Porovnání stačí z malých náhledů a bez přemýšlení: stejné výsledky, čtvrtina tokenů, dvakrát rychlejší (změřeno).
   const rychle = rezim === "porovnani";
-  let chyba = "";
-  for (const m of MODELY) {
+  const zkus = async (m: string, stop: AbortSignal) => {
     const zadani = JSON.stringify({
       contents: [{ parts }],
       generationConfig: {
@@ -73,20 +72,19 @@ async function gemini(rezim: string, parts: Cast[]) {
         ...(rychle && m.includes("lite") && { thinkingConfig: { thinkingLevel: "minimal" } }),
       },
     });
-    try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI }, body: zadani,
-        signal: AbortSignal.timeout(rychle ? 10_000 : 15_000),
-      });
-      if (!r.ok) throw new Error(`${m} ${r.status}: ${(await r.text()).slice(0, 200)}`);
-      const j = await r.json();
-      return { vysledek: zpracuj(rezim, j.candidates[0].content.parts.map((p: { text?: string }) => p.text ?? "").join("")) };
-    } catch (e) {
-      chyba = String(e);
-      console.error(chyba);
-    }
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI }, body: zadani,
+      signal: AbortSignal.any([stop, AbortSignal.timeout(20_000)]),
+    });
+    if (!r.ok) throw new Error(`${m} ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    const j = await r.json();
+    return zpracuj(rezim, j.candidates[0].content.parts.map((p: { text?: string }) => p.text ?? "").join(""));
+  };
+  try {
+    return { vysledek: await zavod(MODELY, zkus, 4_000) };
+  } catch (e) {
+    return { chyba: String(e).includes(" 429") ? "Došel denní limit, zkus to později nebo zadej ručně." : "AI teď neodpověděla, zkus to znovu nebo zadej ručně." };
   }
-  return { chyba: chyba.includes(" 429") ? "Došel denní limit, zkus to později nebo zadej ručně." : "AI teď neodpověděla, zkus to znovu nebo zadej ručně." };
 }
 
 // Náhled inzerátu pro porovnání: jen z obrázkových serverů Vintedu a Aukra, malý soubor.
