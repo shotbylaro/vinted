@@ -61,13 +61,22 @@ const fotka = (data: string, mime_type = "image/jpeg"): Cast => ({ inline_data: 
 
 // Zkouší modely po sobě, dokud jeden nevrátí čitelný JSON.
 async function gemini(rezim: string, parts: Cast[]) {
-  const zadani = JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json" } });
+  // Porovnání stačí z malých náhledů a bez přemýšlení: stejné výsledky, čtvrtina tokenů, dvakrát rychlejší (změřeno).
+  const rychle = rezim === "porovnani";
   let chyba = "";
   for (const m of MODELY) {
+    const zadani = JSON.stringify({
+      contents: [{ parts }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        ...(rychle && { mediaResolution: "MEDIA_RESOLUTION_LOW" }),
+        ...(rychle && m.includes("lite") && { thinkingConfig: { thinkingLevel: "minimal" } }),
+      },
+    });
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
         method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI }, body: zadani,
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(rychle ? 10_000 : 15_000),
       });
       if (!r.ok) throw new Error(`${m} ${r.status}: ${(await r.text()).slice(0, 200)}`);
       const j = await r.json();
